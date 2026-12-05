@@ -16,6 +16,7 @@
         </span>
 
         <button
+          *ngIf="canWrite"
           type="submit"
           id="save-entity"
           data-cy="entityCreateSaveButton"
@@ -69,6 +70,7 @@
                     [compareWith]="compareAffaire"
                     [searchable]="true"
                     [clearable]="true"
+                    [disabled]="!canWrite"
                     [loading]="loadingAffaires"
                     [typeahead]="affaireSearch$"
                     (scrollToEnd)="onAffaireScrollToEnd()"
@@ -87,6 +89,7 @@
                   </ng-select>
 
                   <button
+                    *ngIf="canWrite"
                     type="button"
                     class="btn-cu-affaire-modal"
                     title="Rechercher un projet"
@@ -166,6 +169,7 @@
                   [compareWith]="compareModelPhase"
                   [searchable]="true"
                   [clearable]="true"
+                  [disabled]="!canWrite"
                   [loading]="loadingModelPhases"
                   placeholder="Sélectionner un motif..."
                   notFoundText="Aucun motif trouvé"
@@ -199,6 +203,7 @@
                     [compareWith]="compareOtExterne"
                     [searchable]="true"
                     [clearable]="true"
+                    [disabled]="!canWrite"
                     [loading]="loadingOtExternes"
                     [typeahead]="otExterneSearch$"
                     [readonly]="!selectedModelPhase"
@@ -217,6 +222,7 @@
                   </ng-select>
 
                   <button
+                    *ngIf="canWrite"
                     type="button"
                     class="btn-cu-affaire-modal"
                     title="Rechercher un OT externe"
@@ -249,7 +255,7 @@
                   />
 
                   <button
-                    *ngIf="selectedBonCommande"
+                    *ngIf="selectedBonCommande && canWrite"
                     type="button"
                     class="btn-cu-affaire-modal"
                     title="Changer le bon de commande"
@@ -294,6 +300,7 @@
                     [compareWith]="compareSite"
                     [searchable]="true"
                     [clearable]="true"
+                    [disabled]="!canWrite"
                     [loading]="loadingClientSites"
                     [typeahead]="clientSitesSearch$"
                     (scrollToEnd)="onClientSitesScrollToEnd()"
@@ -312,6 +319,7 @@
                   </ng-select>
 
                   <button
+                    *ngIf="canWrite"
                     type="button"
                     class="btn-cu-affaire-modal"
                     title="Rechercher un lieu"
@@ -369,6 +377,7 @@
                     [clearable]="true"
                     [multiple]="true"
                     [closeOnSelect]="false"
+                    [disabled]="!canWrite"
                     [loading]="loadingVehicules"
                     placeholder="Rechercher un ou plusieurs véhicules..."
                     notFoundText="Aucun véhicule trouvé"
@@ -385,6 +394,7 @@
                   </ng-select>
 
                   <button
+                    *ngIf="canWrite"
                     type="button"
                     class="btn-cu-affaire-modal"
                     title="Rechercher un véhicule"
@@ -413,6 +423,7 @@
                     [clearable]="true"
                     [multiple]="true"
                     [closeOnSelect]="false"
+                    [disabled]="!canWrite"
                     [loading]="loadingRessources"
                     placeholder="Rechercher une ou plusieurs ressources..."
                     notFoundText="Aucune ressource trouvée"
@@ -429,6 +440,7 @@
                   </ng-select>
 
                   <button
+                    *ngIf="canWrite"
                     type="button"
                     class="btn-cu-affaire-modal"
                     title="Rechercher une ressource"
@@ -688,6 +700,7 @@
                 </div>
                 <div class="cu-equipes-actions">
                   <button
+                    *ngIf="canWrite"
                     type="button"
                     class="btn-cu-row-edit"
                     [class.active]="isEquipeRowEditing('responsable')"
@@ -756,6 +769,7 @@
                 </div>
                 <div class="cu-equipes-actions">
                   <button
+                    *ngIf="canWrite"
                     type="button"
                     class="btn-cu-row-edit"
                     [class.active]="isEquipeRowEditing('techniciens')"
@@ -810,6 +824,7 @@
                 <div></div>
                 <div class="cu-equipes-actions">
                   <button
+                    *ngIf="canWrite"
                     type="button"
                     class="btn-cu-row-edit"
                     [class.active]="isEquipeRowEditing('valideur')"
@@ -864,6 +879,7 @@
                 <div></div>
                 <div class="cu-equipes-actions">
                   <button
+                    *ngIf="canWrite"
                     type="button"
                     class="btn-cu-row-edit"
                     [class.active]="isEquipeRowEditing('coordinateur')"
@@ -898,7 +914,7 @@
                       [searchable]="true"
                       [clearable]="true"
                       [loading]="loadingResponsables"
-                      [disabled]="!selectedAffaire"
+                      [disabled]="!canWrite || !selectedAffaire"
                       [placeholder]="selectedAffaire ? 'Rechercher un responsable mission...' : 'Sélectionnez d\'abord un projet'"
                       notFoundText="Aucun responsable trouvé"
                       loadingText="Chargement..."
@@ -913,6 +929,7 @@
                     </ng-select>
 
                     <button
+                      *ngIf="canWrite"
                       type="button"
                       class="btn-cu-affaire-modal"
                       title="Rechercher un responsable mission"
@@ -943,7 +960,7 @@
                       [multiple]="true"
                       [closeOnSelect]="false"
                       [loading]="loadingTechniciens"
-                      [disabled]="!selectedAffaire"
+                      [disabled]="!canWrite || !selectedAffaire"
                       [placeholder]="selectedAffaire ? 'Rechercher un ou plusieurs techniciens...' : 'Sélectionnez d\'abord un projet'"
                       notFoundText="Aucun technicien trouvé"
                       loadingText="Chargement..."
@@ -958,6 +975,7 @@
                     </ng-select>
 
                     <button
+                      *ngIf="canWrite"
                       type="button"
                       class="btn-cu-affaire-modal"
                       title="Rechercher un technicien"
@@ -993,7 +1011,7 @@
                       [searchable]="true"
                       [clearable]="true"
                       [loading]="loadingResponsables"
-                      [disabled]="!selectedAffaire"
+                      [disabled]="!canWrite || !selectedAffaire"
                       [placeholder]="selectedAffaire ? 'Rechercher un valideur...' : 'Sélectionnez d\'abord un projet'"
                       notFoundText="Aucun valideur trouvé"
                       loadingText="Chargement..."
@@ -1008,6 +1026,7 @@
                     </ng-select>
 
                     <button
+                      *ngIf="canWrite"
                       type="button"
                       class="btn-cu-affaire-modal"
                       title="Rechercher un valideur"
@@ -1041,7 +1060,7 @@
                       [searchable]="true"
                       [clearable]="true"
                       [loading]="loadingResponsables"
-                      [disabled]="!selectedAffaire"
+                      [disabled]="!canWrite || !selectedAffaire"
                       [placeholder]="selectedAffaire ? 'Rechercher un coordinateur...' : 'Sélectionnez d\'abord un projet'"
                       notFoundText="Aucun coordinateur trouvé"
                       loadingText="Chargement..."
@@ -1056,6 +1075,7 @@
                     </ng-select>
 
                     <button
+                      *ngIf="canWrite"
                       type="button"
                       class="btn-cu-affaire-modal"
                       title="Rechercher un coordinateur"
@@ -1086,7 +1106,7 @@
           <div class="cu-accordion-body" *ngIf="isPanelOpen('articlesAssocies')">
             <ng-container *ngIf="workOrder?.id; else woNotSavedArticles">
               <ng-container *ngIf="selectedAffaire; else noProjetSelected">
-                <div class="cu-detail-toolbar">
+                <div class="cu-detail-toolbar" *ngIf="canWrite">
                   <button type="button" class="btn-cu-add" (click)="openArticleModal()" [disabled]="savingChosenArticles">
                     <span *ngIf="savingChosenArticles" class="spinner-border spinner-border-sm me-1" role="status"></span>
                     <fa-icon *ngIf="!savingChosenArticles" icon="box-open"></fa-icon>&nbsp;{{
@@ -1114,7 +1134,7 @@
                         class="form-control form-control-sm cu-item-qte-input"
                         [ngModel]="sel.qte"
                         [ngModelOptions]="{ standalone: true }"
-                        [disabled]="savingChosenArticles"
+                        [disabled]="!canWrite || savingChosenArticles"
                         (ngModelChange)="onChosenArticleQuantityChange(sel.article.id, $event)"
                         (change)="commitChosenArticleQuantity()"
                       />
@@ -1131,7 +1151,7 @@
                     </div>
 
                     <button
-                      *ngIf="sel.article.id"
+                      *ngIf="sel.article.id && canWrite"
                       type="button"
                       class="cu-item-remove"
                       [disabled]="removingArticleId === sel.article.id || savingChosenArticles"
@@ -1177,6 +1197,7 @@
                 <fa-icon icon="sync"></fa-icon>
               </button>
               <button
+                *ngIf="canWrite"
                 type="button"
                 class="btn-cu-add"
                 title="Créer un ticket dans RM"
@@ -1251,6 +1272,7 @@
                 <span class="cu-options-feedback cu-options-feedback-error" *ngIf="optionsSaveError">✕ Échec de l'enregistrement</span>
 
                 <button
+                  *ngIf="canWrite"
                   type="button"
                   class="btn-cu-save-options"
                   title="Enregistrer les options"
@@ -1276,6 +1298,7 @@
                     class="cu-param-chip"
                     *ngFor="let parametre of parametresWO"
                     [class.checked]="isParametreChecked(i, parametre)"
+                    [disabled]="!canWrite"
                     [title]="parametre.description ?? ''"
                     (click)="toggleParametre(i, parametre)"
                   >
@@ -1340,7 +1363,7 @@
           </button>
 
           <div class="cu-accordion-body" *ngIf="isPanelOpen('piecesJointes')">
-            <div class="cu-detail-toolbar">
+            <div class="cu-detail-toolbar" *ngIf="canWrite">
               <button type="button" class="btn-cu-add" (click)="fileInput.click()" [disabled]="uploadingPieceJointe">
                 <fa-icon icon="plus"></fa-icon>&nbsp;Ajouter
               </button>
@@ -1462,6 +1485,7 @@
                 </div>
 
                 <button
+                  *ngIf="canWrite"
                   type="button"
                   (click)="openRenamePjModal(pj)"
                   title="Renommer"
@@ -1504,6 +1528,7 @@
                 </button>
 
                 <button
+                  *ngIf="canWrite"
                   type="button"
                   (click)="removePieceJointe(pj.id)"
                   style="
@@ -2652,17 +2677,21 @@
             {{ 'gpmGatewayApp.StatutWO.' + editForm.controls.statut.value | translate }}
           </span>
 
-          <!-- Bouton de transition : Creation → Exécuter, ExecutionTravaux → Vérifier, ... -->
+          <!-- Boutons de transition : workflow ACL + réactivation Fin -->
           <button
-            *ngIf="nextTransition as transition"
+            *ngFor="let transition of availableTransitions"
             type="button"
             class="btn-cu-transition"
+            [ngClass]="{
+              'btn-outline-secondary': transition.variant === 'secondary',
+              'btn-outline-danger': transition.variant === 'danger'
+            }"
             data-cy="statutTransitionButton"
             [disabled]="isTransitioning || isSaving"
-            (click)="triggerTransition()"
+            (click)="triggerTransition(transition)"
           >
             <span *ngIf="isTransitioning" class="spinner-border spinner-border-sm me-1" role="status"></span>
-            {{ transition.label }}&nbsp;&rarr;
+            {{ transition.label }}
           </button>
 
           <span *ngIf="transitionError" class="cu-technicien-error" style="margin-top: 0">{{ transitionError }}</span>

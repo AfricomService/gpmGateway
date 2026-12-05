@@ -91,7 +91,9 @@ export class WorkOrderComponent implements OnInit, OnDestroy {
     { key: StatutWO.VerificationWO, label: 'Vérification WO', icon: 'search', statut: StatutWO.VerificationWO },
     { key: StatutWO.ValidationTechnique, label: 'Validation technique', icon: 'check', statut: StatutWO.ValidationTechnique },
     { key: StatutWO.ValidationRessources, label: 'Validation ressources', icon: 'check-double', statut: StatutWO.ValidationRessources },
+    { key: StatutWO.Facturation, label: 'Facturation', icon: 'file-invoice-dollar', statut: StatutWO.Facturation },
     { key: StatutWO.Fin, label: 'Terminées', icon: 'check-circle', statut: StatutWO.Fin },
+    { key: StatutWO.Annule, label: 'Annulées', icon: 'ban', statut: StatutWO.Annule },
   ];
   activeView: MissionViewKey = 'ALL';
 
@@ -335,12 +337,15 @@ export class WorkOrderComponent implements OnInit, OnDestroy {
       case StatutWO.Fin:
         return 'badge-success';
       case StatutWO.VerificationWO:
+      case StatutWO.Facturation:
         return 'badge-info-soft';
       case StatutWO.ExecutionTravaux:
         return 'badge-warning';
       case StatutWO.ValidationTechnique:
       case StatutWO.ValidationRessources:
         return 'badge-purple';
+      case StatutWO.Annule:
+        return 'badge-danger';
       default:
         return 'badge-neutral';
     }

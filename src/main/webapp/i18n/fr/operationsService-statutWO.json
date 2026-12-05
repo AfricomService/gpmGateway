@@ -7,7 +7,9 @@
       "VerificationWO": "VerificationWO",
       "ValidationTechnique": "ValidationTechnique",
       "ValidationRessources": "ValidationRessources",
-      "Fin": "Fin"
+      "Facturation": "Facturation",
+      "Fin": "Fin",
+      "Annule": "Annulé"
     }
   }
 }

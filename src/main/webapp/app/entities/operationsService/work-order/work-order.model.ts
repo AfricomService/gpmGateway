@@ -41,6 +41,8 @@ export interface IWorkOrder {
   createdByUserLogin?: string | null;
   updatedBy?: string | null;
   updatedByUserLogin?: string | null;
+  canRead?: boolean | null;
+  canWrite?: boolean | null;
 }
 
 export type NewWorkOrder = Omit<IWorkOrder, 'id'> & { id: null };
