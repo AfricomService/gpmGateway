@@ -9,5 +9,9 @@ export enum StatutWO {
 
   ValidationRessources = 'ValidationRessources',
 
+  Facturation = 'Facturation',
+
   Fin = 'Fin',
+
+  Annule = 'Annule',
 }
