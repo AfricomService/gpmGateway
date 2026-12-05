@@ -75,7 +75,13 @@
           <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
         </button>
 
-        <button id="jh-create-entity" data-cy="entityCreateButton" class="btn-mission-new" [routerLink]="['/work-order/new']">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_WO']"
+          id="jh-create-entity"
+          data-cy="entityCreateButton"
+          class="btn-mission-new"
+          [routerLink]="['/work-order/new']"
+        >
           <fa-icon icon="plus"></fa-icon>
           <span>Nouveau Work Order</span>
         </button>

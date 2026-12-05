@@ -63,6 +63,7 @@ import { WoArticlesService } from '../service/wo-articles.service';
 import { ArticleService } from '../../../projectService/article/service/article.service';
 import { IWoArticles } from '../wo-articles.model';
 import { AccountService } from 'app/core/auth/account.service';
+import { Authority } from 'app/config/authority.constants';
 import { DATE_TIME_FORMAT } from 'app/config/input.constants';
 import { IMission, IMissionLine } from 'app/entities/operationsService/mission/mission.model';
 import { MissionService } from 'app/entities/operationsService/mission/service/mission.service';
@@ -87,6 +88,7 @@ interface StatutTransition {
   event: string; // valeur de l'enum backend WorkOrderEvent
   label: string; // texte du bouton
   next: StatutWO; // statut attendu après la transition
+  variant?: 'primary' | 'secondary' | 'danger';
 }
 
 const AFFAIRE_STATUT = 'ExecutionDesTravaux';
@@ -169,12 +171,39 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   transitionError = '';
 
   // Les valeurs de `event` correspondent à l'enum Java WorkOrderEvent
-  readonly statutTransitions: Partial<Record<StatutWO, StatutTransition>> = {
-    [StatutWO.Creation]: { event: 'START_EXECUTION', label: 'Exécuter', next: StatutWO.ExecutionTravaux },
-    [StatutWO.ExecutionTravaux]: { event: 'VERIFY', label: 'Vérifier', next: StatutWO.VerificationWO },
-    [StatutWO.VerificationWO]: { event: 'VALIDATE_TECH', label: 'Valider technique', next: StatutWO.ValidationTechnique },
-    [StatutWO.ValidationTechnique]: { event: 'VALIDATE_RESOURCES', label: 'Valider ressources', next: StatutWO.ValidationRessources },
-    [StatutWO.ValidationRessources]: { event: 'FINISH', label: 'Terminer', next: StatutWO.Fin },
+  readonly statutTransitionsMap: Partial<Record<StatutWO, StatutTransition[]>> = {
+    [StatutWO.Creation]: [
+      { event: 'START_EXECUTION', label: 'Exécuter', next: StatutWO.ExecutionTravaux, variant: 'primary' },
+      { event: 'TO_FACTURATION', label: 'Facturation', next: StatutWO.Facturation, variant: 'secondary' },
+      { event: 'CANCEL', label: 'Annuler WO', next: StatutWO.Annule, variant: 'danger' },
+    ],
+    [StatutWO.ExecutionTravaux]: [
+      { event: 'VERIFY', label: 'Vérifier', next: StatutWO.VerificationWO, variant: 'primary' },
+      { event: 'CANCEL', label: 'Annuler WO', next: StatutWO.Annule, variant: 'danger' },
+    ],
+    [StatutWO.VerificationWO]: [
+      { event: 'VALIDATE_TECH', label: 'Valider technique', next: StatutWO.ValidationTechnique, variant: 'primary' },
+      { event: 'RETURN_EXECUTION', label: 'Retour exécution', next: StatutWO.ExecutionTravaux, variant: 'secondary' },
+      { event: 'CANCEL', label: 'Annuler WO', next: StatutWO.Annule, variant: 'danger' },
+    ],
+    [StatutWO.ValidationTechnique]: [
+      { event: 'VALIDATE_RESOURCES', label: 'Valider ressources', next: StatutWO.ValidationRessources, variant: 'primary' },
+      { event: 'RETURN_VERIFICATION', label: 'Retour vérification', next: StatutWO.VerificationWO, variant: 'secondary' },
+      { event: 'CANCEL', label: 'Annuler WO', next: StatutWO.Annule, variant: 'danger' },
+    ],
+    [StatutWO.ValidationRessources]: [
+      { event: 'TO_FACTURATION', label: 'Passer en facturation', next: StatutWO.Facturation, variant: 'primary' },
+      { event: 'RETURN_VALIDATION_TECH', label: 'Retour validation technique', next: StatutWO.ValidationTechnique, variant: 'secondary' },
+    ],
+    [StatutWO.Facturation]: [
+      { event: 'FINISH', label: 'Terminer', next: StatutWO.Fin, variant: 'primary' },
+      {
+        event: 'RETURN_VALIDATION_RESOURCES',
+        label: 'Retour validation ressources',
+        next: StatutWO.ValidationRessources,
+        variant: 'secondary',
+      },
+    ],
   };
 
   // ================================
@@ -204,8 +233,38 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     { key: StatutWO.VerificationWO, label: 'Vérification WO' },
     { key: StatutWO.ValidationTechnique, label: 'Validation technique' },
     { key: StatutWO.ValidationRessources, label: 'Validation ressources' },
+    { key: StatutWO.Facturation, label: 'Facturation' },
     { key: StatutWO.Fin, label: 'Fin' },
   ];
+
+  get isExisting(): boolean {
+    return this.workOrder?.id !== null && this.workOrder?.id !== undefined;
+  }
+
+  get canRead(): boolean {
+    return !this.isExisting || (this.workOrder?.canRead ?? false);
+  }
+
+  get canWrite(): boolean {
+    return !this.isExisting || (this.workOrder?.canWrite ?? false);
+  }
+
+  get canChangeStatut(): boolean {
+    return (
+      this.canWrite ||
+      (this.currentStatut === StatutWO.Fin && this.accountService.hasAnyAuthority([Authority.ADMIN, Authority.CAN_ACTIVATE_WO]))
+    );
+  }
+
+  protected syncFormAccessState(): void {
+    if (this.canWrite) {
+      this.editForm.enable({ emitEvent: false });
+      this.editForm.controls.id.disable({ emitEvent: false });
+      this.editForm.controls.identifiantUnique.disable({ emitEvent: false });
+    } else {
+      this.editForm.disable({ emitEvent: false });
+    }
+  }
 
   get filteredRmLineTypes(): IRmLineType[] {
     return this.filterRmByLabel(this.rmLineTypes, this.rmLineTypeSearch);
@@ -226,16 +285,30 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     return (this.editForm.get('statut')?.value as string | null | undefined) ?? StatutWO.Creation;
   }
 
-  /** Transition disponible depuis le statut courant (undefined si statut final ou work order non enregistré). */
-  get nextTransition(): StatutTransition | undefined {
-    if (this.workOrder?.id === null || this.workOrder?.id === undefined) {
-      return undefined;
+  /** Transitions disponibles depuis le statut courant selon ACL et rôle d'activation. */
+  get availableTransitions(): StatutTransition[] {
+    if (!this.isExisting) {
+      return [];
     }
-    return this.statutTransitions[this.currentStatut as StatutWO];
+    const current = this.currentStatut as StatutWO;
+    if (current === StatutWO.Fin) {
+      return this.accountService.hasAnyAuthority([Authority.ADMIN, Authority.CAN_ACTIVATE_WO])
+        ? [{ event: 'REACTIVATE', label: 'Réactiver', next: StatutWO.ExecutionTravaux, variant: 'primary' }]
+        : [];
+    }
+    if (!this.canWrite) {
+      return [];
+    }
+    return this.statutTransitionsMap[current] ?? [];
   }
 
-  triggerTransition(): void {
-    const transition = this.nextTransition;
+  /** Transition principale disponible depuis le statut courant. */
+  get nextTransition(): StatutTransition | undefined {
+    return this.availableTransitions[0];
+  }
+
+  triggerTransition(selectedTransition?: StatutTransition): void {
+    const transition = selectedTransition ?? this.nextTransition;
     const workOrderId = this.workOrder?.id;
 
     if (!transition || workOrderId === null || workOrderId === undefined || this.isTransitioning) {
@@ -322,10 +395,12 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.workOrderService.find(workOrderId).subscribe(r => {
       const fresh = r.body;
       if (fresh) {
+        this.workOrder = fresh;
         this.editForm.patchValue({
           dateHeureDebutReel: fresh.dateHeureDebutReel ? fresh.dateHeureDebutReel.format(DATE_TIME_FORMAT) : null,
           dateHeureFinReel: fresh.dateHeureFinReel ? fresh.dateHeureFinReel.format(DATE_TIME_FORMAT) : null,
         });
+        this.syncFormAccessState();
       }
     });
   }
@@ -2812,6 +2887,9 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   }
 
   save(): void {
+    if (!this.canWrite) {
+      return;
+    }
     this.isSaving = true;
     const workOrder = this.workOrderFormService.getWorkOrder(this.editForm);
 
@@ -2943,6 +3021,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.loadWoArticles(workOrder.id);
 
     this.workOrderFormService.resetForm(this.editForm, workOrder);
+    this.syncFormAccessState();
 
     // Synchronise le stepper de statut avec le WorkOrder chargé
     this.stepperService.show(this.statutSteps, this.currentStatut);

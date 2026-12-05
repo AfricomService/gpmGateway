@@ -268,7 +268,13 @@
     </div>
     <div class="modal-body entity-modal-body">
       <div class="entity-grid">
-        <button type="button" class="entity-tile" routerLink="work-order/new" (click)="modal.close()">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_WO']"
+          type="button"
+          class="entity-tile"
+          routerLink="work-order/new"
+          (click)="modal.close()"
+        >
           <span class="entity-tile-icon"><fa-icon icon="clipboard"></fa-icon></span>
           <span class="entity-tile-label">Mission</span>
         </button>
