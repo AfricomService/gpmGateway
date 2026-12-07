@@ -183,23 +183,32 @@ public class SecurityConfiguration {
             // Delegate to the default implementation for loading a user
             return delegate
                 .loadUser(userRequest)
-                .map(user -> {
-                    Set<GrantedAuthority> mappedAuthorities = new HashSet<>();
-
-                    user
-                        .getAuthorities()
-                        .forEach(authority -> {
-                            if (authority instanceof OidcUserAuthority) {
-                                OidcUserAuthority oidcUserAuthority = (OidcUserAuthority) authority;
-                                mappedAuthorities.addAll(
-                                    SecurityUtils.extractAuthorityFromClaims(oidcUserAuthority.getUserInfo().getClaims())
-                                );
-                            }
-                        });
-
-                    return new DefaultOidcUser(mappedAuthorities, user.getIdToken(), user.getUserInfo());
-                });
+                .map(user -> new DefaultOidcUser(extractOidcAuthorities(user), user.getIdToken(), user.getUserInfo()));
         };
+    }
+
+    static Set<GrantedAuthority> extractOidcAuthorities(OidcUser user) {
+        Set<GrantedAuthority> mappedAuthorities = new HashSet<>();
+        if (user.getIdToken() != null) {
+            mappedAuthorities.addAll(SecurityUtils.extractAuthorityFromClaims(user.getIdToken().getClaims()));
+        }
+        if (user.getUserInfo() != null) {
+            mappedAuthorities.addAll(SecurityUtils.extractAuthorityFromClaims(user.getUserInfo().getClaims()));
+        }
+        user
+            .getAuthorities()
+            .forEach(authority -> {
+                if (authority instanceof OidcUserAuthority) {
+                    OidcUserAuthority oidcUserAuthority = (OidcUserAuthority) authority;
+                    if (oidcUserAuthority.getIdToken() != null) {
+                        mappedAuthorities.addAll(SecurityUtils.extractAuthorityFromClaims(oidcUserAuthority.getIdToken().getClaims()));
+                    }
+                    if (oidcUserAuthority.getUserInfo() != null) {
+                        mappedAuthorities.addAll(SecurityUtils.extractAuthorityFromClaims(oidcUserAuthority.getUserInfo().getClaims()));
+                    }
+                }
+            });
+        return mappedAuthorities;
     }
 
     @Bean
@@ -232,8 +241,13 @@ public class SecurityConfiguration {
             }
 
             private Mono<Jwt> enrich(String token, Jwt jwt) {
-                // Only look up user information if identity claims are missing
-                if (jwt.hasClaim("given_name") && jwt.hasClaim("family_name")) {
+                // Only look up user information if identity or role claims are missing
+                boolean hasRoleClaim =
+                    jwt.hasClaim("groups") ||
+                    jwt.hasClaim("roles") ||
+                    jwt.hasClaim("realm_access") ||
+                    jwt.hasClaim(SecurityUtils.CLAIMS_NAMESPACE + "roles");
+                if (jwt.hasClaim("given_name") && jwt.hasClaim("family_name") && hasRoleClaim) {
                     return Mono.just(jwt);
                 }
                 // Retrieve user info from OAuth provider if not already loaded
