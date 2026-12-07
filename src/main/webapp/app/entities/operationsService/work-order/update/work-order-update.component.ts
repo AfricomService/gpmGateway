@@ -13,7 +13,7 @@ import { StatusStep } from 'app/shared/status-stepper/status-stepper.component';
 import { StatusStepperService } from 'app/shared/status-stepper/status-stepper.service';
 
 import { AffaireService } from 'app/entities/projectService/affaire/service/affaire.service';
-import { IAffaire } from 'app/entities/projectService/affaire/affaire.model';
+import { IAffaireWorkOrder } from 'app/entities/projectService/affaire/affaire.model';
 import { ClientService } from 'app/entities/projectService/client/service/client.service';
 import { IClient } from 'app/entities/projectService/client/client.model';
 import { ISite } from 'app/entities/projectService/site/site.model';
@@ -478,8 +478,8 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   // ================================
   // Liste déroulante Affaire (ng-select) — logique identique à ot-externe-update
   // ================================
-  affaireResults: IAffaire[] = [];
-  selectedAffaire: IAffaire | null = null;
+  affaireResults: IAffaireWorkOrder[] = [];
+  selectedAffaire: IAffaireWorkOrder | null = null;
   selectedAffaireCode: string | null = null;
 
   loadingAffaires = false;
@@ -1046,7 +1046,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
           this.affairePage = 0;
           this.loadingAffaires = true;
 
-          return this.affaireService.findByStatut(AFFAIRE_STATUT, search, {
+          return this.affaireService.findWorkOrderOptions(AFFAIRE_STATUT, search, {
             page: this.affairePage,
             size: AFFAIRE_PAGE_SIZE,
             sort: ['designationAffaire,asc'],
@@ -1269,7 +1269,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.loadingAffaires = true;
 
     this.affaireService
-      .findByStatut(AFFAIRE_STATUT, search, {
+      .findWorkOrderOptions(AFFAIRE_STATUT, search, {
         page: this.affairePage,
         size: AFFAIRE_PAGE_SIZE,
         sort: ['designationAffaire,asc'],
@@ -1291,7 +1291,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       this.loadingAffaires = true;
 
       this.affaireService
-        .findByStatut(AFFAIRE_STATUT, this.affaireSearchTerm, {
+        .findWorkOrderOptions(AFFAIRE_STATUT, this.affaireSearchTerm, {
           page: this.affairePage,
           size: AFFAIRE_PAGE_SIZE,
           sort: ['designationAffaire,asc'],
@@ -1305,9 +1305,9 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     }
   }
 
-  compareAffaire = (a: IAffaire | null, b: IAffaire | null): boolean => (a && b ? a.id === b.id : a === b);
+  compareAffaire = (a: IAffaireWorkOrder | null, b: IAffaireWorkOrder | null): boolean => (a && b ? a.id === b.id : a === b);
 
-  private onAffairePageLoaded(res: HttpResponse<IAffaire[]>, reset: boolean): void {
+  private onAffairePageLoaded(res: HttpResponse<IAffaireWorkOrder[]>, reset: boolean): void {
     const items = res.body ?? [];
 
     this.affaireTotalItems = Number(res.headers.get('X-Total-Count') ?? items.length);
@@ -1320,9 +1320,9 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   // ================================
   // Sélection Affaire
   // ================================
-  selectAffaire(affaire: IAffaire): void {
-    const clientId = affaire.client?.id ?? null;
-    const societeId = (affaire as any).societeId ?? null;
+  selectAffaire(affaire: IAffaireWorkOrder): void {
+    const clientId = affaire.clientId ?? null;
+    const societeId = affaire.societeId ?? null;
     const affaireChanged = this.selectedAffaire?.id !== affaire.id;
 
     this.editForm.patchValue({
@@ -1378,8 +1378,8 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
    * projet déjà défini sur l'affaire sélectionnée (IAffaire.responsableProjetId),
    * en le proposant comme valeur par défaut (l'utilisateur peut ensuite la changer).
    */
-  private applyValideurFromAffaire(affaire: IAffaire): void {
-    const responsableProjetId = (affaire as any).responsableProjetId;
+  private applyValideurFromAffaire(affaire: IAffaireWorkOrder): void {
+    const responsableProjetId = affaire.responsableProjetId;
 
     if (responsableProjetId === null || responsableProjetId === undefined || responsableProjetId === '') {
       return;
@@ -1404,10 +1404,10 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
    * Pré-sélectionne la Société exécutrice avec la Société Principale de l'affaire
    * (valeur par défaut, l'utilisateur peut ensuite la modifier).
    */
-  private applySocieteExecutriceFromAffaire(affaire: IAffaire): void {
-    const societeId = (affaire as any).societeId;
+  private applySocieteExecutriceFromAffaire(affaire: IAffaireWorkOrder): void {
+    const societeId = affaire.societeId;
 
-    if (societeId === null || societeId === undefined || societeId === '') {
+    if (societeId === null || societeId === undefined) {
       return;
     }
 
@@ -1419,7 +1419,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.editForm.patchValue({ societeExecutrice: parsedId }, { emitEvent: false });
   }
 
-  onAffaireSelectChange(affaire: IAffaire | null): void {
+  onAffaireSelectChange(affaire: IAffaireWorkOrder | null): void {
     if (affaire) {
       this.selectAffaire(affaire);
     } else {
@@ -2148,9 +2148,17 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
    * puis charge les techniciens correspondants.
    * En cas d'échec de l'appel, repli sur la société principale seule (comportement historique).
    */
-  private loadSocieteIdsTechniciens(affaire: IAffaire): void {
-    const rawSocieteId = (affaire as any).societeId;
+  private loadSocieteIdsTechniciens(affaire: IAffaireWorkOrder): void {
+    const rawSocieteId = affaire.societeId;
     const principal: number[] = rawSocieteId !== null && rawSocieteId !== undefined ? [Number(rawSocieteId)] : [];
+
+    if (affaire.societesIntermediaires !== undefined && affaire.societesIntermediaires !== null) {
+      const intermediaires = affaire.societesIntermediaires.map(s => s.id).filter(id => !principal.includes(id));
+      this.societeIdsTechniciens = [...principal, ...intermediaires];
+      this.loadTechniciens();
+      this.loadResponsables();
+      return;
+    }
 
     if (affaire.id === null || affaire.id === undefined) {
       this.societeIdsTechniciens = principal;
@@ -2715,9 +2723,10 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     });
 
     modalRef.componentInstance.statut = AFFAIRE_STATUT;
+    modalRef.componentInstance.useWorkOrderEndpoint = true;
 
     modalRef.result
-      .then((affaire: IAffaire) => {
+      .then((affaire: IAffaireWorkOrder) => {
         if (affaire) {
           this.selectAffaire(affaire);
         }
@@ -3036,7 +3045,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     const affaireId = workOrder.affaireId;
 
     if (affaireId !== null && affaireId !== undefined) {
-      this.affaireService.find(affaireId).subscribe({
+      this.affaireService.findWorkOrderView(affaireId).subscribe({
         next: res => {
           const affaire = res.body;
 
@@ -3045,7 +3054,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
             this.selectedAffaireCode = affaire.identifiantUnique ?? null;
 
             if (!affaire.identifiantUnique) {
-              console.warn('[WorkOrder][edit] affaire.identifiantUnique manquant sur la réponse find(id).', affaire);
+              console.warn('[WorkOrder][edit] affaire.identifiantUnique manquant sur la réponse findWorkOrderView(id).', affaire);
             }
 
             if (!this.affaireResults.some(a => a.id === affaire.id)) {
@@ -3056,7 +3065,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
 
             this.loadClientCommandeInfo(affaire.clientCommande ?? null);
 
-            const societeId = (affaire as any).societeId ?? null;
+            const societeId = affaire.societeId ?? null;
             this.loadVehicules(societeId);
             this.loadRessources(societeId);
             // loadSocieteIdsTechniciens charge aussi les responsables (principale + intermédiaires)

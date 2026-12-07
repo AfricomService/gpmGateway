@@ -28,7 +28,7 @@ import { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { StatutWO } from 'app/entities/enumerations/statut-wo.model';
 import { IClient } from 'app/entities/projectService/client/client.model';
 import { ClientService } from 'app/entities/projectService/client/service/client.service';
-import { IAffaire } from 'app/entities/projectService/affaire/affaire.model';
+import { IAffaireWorkOrder } from 'app/entities/projectService/affaire/affaire.model';
 import { AffaireService } from 'app/entities/projectService/affaire/service/affaire.service';
 import { IVehicule } from 'app/entities/projectService/vehicule/vehicule.model';
 import { VehiculeService } from 'app/entities/projectService/vehicule/service/vehicule.service';
@@ -79,7 +79,8 @@ export class WorkOrderComponent implements OnInit, OnDestroy {
   // Caches "à la demande" : uniquement les affaires/véhicules référencés
   // par la page de Work Orders actuellement affichée (évite de précharger
   // toute la base comme pour les clients).
-  private affairesCache = new Map<number, IAffaire>();
+  private affairesCache = new Map<number, IAffaireWorkOrder>();
+  private resolvedAffaireIds = new Set<number>();
   private vehiculesCache = new Map<number, IVehicule>();
 
   viewMode: 'grid' | 'list' = 'grid';
@@ -321,7 +322,10 @@ export class WorkOrderComponent implements OnInit, OnDestroy {
       return '—';
     }
     const affaire = this.affairesCache.get(affaireId);
-    return affaire?.designationAffaire ?? 'Chargement...';
+    if (affaire) {
+      return affaire.designationAffaire ?? '—';
+    }
+    return this.resolvedAffaireIds.has(affaireId) ? '—' : 'Chargement...';
   }
 
   vehiculeLabel(vehiculeId?: number | null): string {
@@ -389,13 +393,17 @@ export class WorkOrderComponent implements OnInit, OnDestroy {
     );
 
     if (affaireIds.length > 0) {
-      forkJoin(affaireIds.map(id => this.affaireService.find(id))).subscribe({
-        next: responses => {
-          responses.forEach(res => {
-            if (res.body?.id !== undefined && res.body?.id !== null) {
-              this.affairesCache.set(res.body.id, res.body);
+      this.affaireService.findWorkOrderViewsByIds(affaireIds).subscribe({
+        next: res => {
+          affaireIds.forEach(id => this.resolvedAffaireIds.add(id));
+          (res.body ?? []).forEach(affaire => {
+            if (affaire.id !== undefined && affaire.id !== null) {
+              this.affairesCache.set(affaire.id, affaire);
             }
           });
+        },
+        error: () => {
+          affaireIds.forEach(id => this.resolvedAffaireIds.add(id));
         },
       });
     }

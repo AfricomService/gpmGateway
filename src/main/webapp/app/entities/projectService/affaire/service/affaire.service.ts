@@ -8,7 +8,7 @@ import { isPresent } from 'app/core/util/operators';
 import { DATE_FORMAT } from 'app/config/input.constants';
 import { ApplicationConfigService } from 'app/core/config/application-config.service';
 import { createRequestOption } from 'app/core/request/request-util';
-import { IAffaire, NewAffaire } from '../affaire.model';
+import { IAffaire, IAffaireWorkOrder, NewAffaire } from '../affaire.model';
 import { IAgence } from '../../agence/agence.model';
 import { IArticle } from '../../article/article.model';
 
@@ -123,6 +123,28 @@ export class AffaireService {
     return this.http
       .get<RestAffaire[]>(`${this.resourceUrl}/by-statut`, { params: options, observe: 'response' })
       .pipe(map(res => this.convertResponseArrayFromServer(res)));
+  }
+
+  findWorkOrderOptions(statut: string, search: string, req?: any): Observable<HttpResponse<IAffaireWorkOrder[]>> {
+    const options = createRequestOption({ ...req, statut, search });
+    return this.http.get<IAffaireWorkOrder[]>(`${this.resourceUrl}/work-order-options`, {
+      params: options,
+      observe: 'response',
+    });
+  }
+
+  findWorkOrderView(id: number): Observable<HttpResponse<IAffaireWorkOrder>> {
+    return this.http.get<IAffaireWorkOrder>(`${this.resourceUrl}/${id}/work-order-view`, {
+      observe: 'response',
+    });
+  }
+
+  findWorkOrderViewsByIds(ids: number[]): Observable<HttpResponse<IAffaireWorkOrder[]>> {
+    const options = createRequestOption({ ids });
+    return this.http.get<IAffaireWorkOrder[]>(`${this.resourceUrl}/work-order-views`, {
+      params: options,
+      observe: 'response',
+    });
   }
 
   /**

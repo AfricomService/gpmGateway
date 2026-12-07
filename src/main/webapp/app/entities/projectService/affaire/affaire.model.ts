@@ -33,4 +33,27 @@ export interface IAffaire {
   canWrite?: boolean;
 }
 
+export interface ISocieteRef {
+  id: number;
+  code?: string | null;
+  raisonSociale?: string | null;
+}
+
+export interface IAffaireWorkOrder {
+  id: number;
+  numAffaire?: number | null;
+  identifiantUnique?: string | null;
+  designationAffaire?: string | null;
+  statut?: StatutAffaire | null;
+  societeId?: number | null;
+  societeCode?: string | null;
+  societeRaisonSociale?: string | null;
+  societesIntermediaires?: ISocieteRef[] | null;
+  clientId?: number | null;
+  clientRaisonSociale?: string | null;
+  clientCommande?: number | null;
+  responsableProjetId?: string | null;
+  canRead?: boolean;
+}
+
 export type NewAffaire = Omit<IAffaire, 'id'> & { id: null };

@@ -1,10 +1,10 @@
 import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { HttpResponse } from '@angular/common/http';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
-import { Subject } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
-import { IAffaire } from 'app/entities/projectService/affaire/affaire.model';
+import { IAffaire, IAffaireWorkOrder } from 'app/entities/projectService/affaire/affaire.model';
 import { AffaireService } from 'app/entities/projectService/affaire/service/affaire.service';
 
 const AFFAIRE_STATUT_DEFAULT = 'ExecutionDesTravaux';
@@ -23,7 +23,9 @@ export class AffaireSelectorModalComponent implements OnInit, OnDestroy {
    */
   @Input() statut = AFFAIRE_STATUT_DEFAULT;
 
-  affaires: IAffaire[] = [];
+  @Input() useWorkOrderEndpoint = false;
+
+  affaires: (IAffaire | IAffaireWorkOrder)[] = [];
 
   search = '';
 
@@ -52,26 +54,33 @@ export class AffaireSelectorModalComponent implements OnInit, OnDestroy {
 
   loadAffaires(search: string): void {
     this.loading = true;
+    const req = {
+      page: 0,
+      size: AFFAIRE_PAGE_SIZE,
+      sort: ['designationAffaire,asc'],
+    };
 
-    this.affaireService
-      .findByStatut(this.statut, search, {
-        page: 0,
-        size: AFFAIRE_PAGE_SIZE,
-        sort: ['designationAffaire,asc'],
-      })
-      .subscribe({
-        next: (res: HttpResponse<IAffaire[]>) => {
-          this.affaires = res.body ?? [];
-          this.loading = false;
-        },
-        error: () => {
-          this.affaires = [];
-          this.loading = false;
-        },
-      });
+    const request$: Observable<HttpResponse<(IAffaire | IAffaireWorkOrder)[]>> = this.useWorkOrderEndpoint
+      ? this.affaireService.findWorkOrderOptions(this.statut, search, req)
+      : this.affaireService.findByStatut(this.statut, search, req);
+
+    request$.subscribe({
+      next: (res: HttpResponse<(IAffaire | IAffaireWorkOrder)[]>) => {
+        this.affaires = res.body ?? [];
+        this.loading = false;
+      },
+      error: () => {
+        this.affaires = [];
+        this.loading = false;
+      },
+    });
   }
 
-  choose(affaire: IAffaire): void {
+  getClientRaisonSociale(affaire: IAffaire | IAffaireWorkOrder): string | null {
+    return (affaire as IAffaire).client?.raisonSociale ?? (affaire as IAffaireWorkOrder).clientRaisonSociale ?? null;
+  }
+
+  choose(affaire: IAffaire | IAffaireWorkOrder): void {
     this.activeModal.close(affaire);
   }
 
