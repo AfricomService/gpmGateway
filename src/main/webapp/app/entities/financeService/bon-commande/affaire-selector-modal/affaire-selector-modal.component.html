@@ -60,9 +60,9 @@
             <td>
               <div class="affaire-modal-client">
                 <span class="affaire-modal-client-avatar">
-                  {{ (affaire.client?.raisonSociale ?? '?').charAt(0) | uppercase }}
+                  {{ (getClientRaisonSociale(affaire) ?? '?').charAt(0) | uppercase }}
                 </span>
-                <span class="affaire-modal-client-name">{{ affaire.client?.raisonSociale ?? '—' }}</span>
+                <span class="affaire-modal-client-name">{{ getClientRaisonSociale(affaire) ?? '—' }}</span>
               </div>
             </td>
 
