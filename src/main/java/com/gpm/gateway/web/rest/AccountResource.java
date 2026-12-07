@@ -1,7 +1,9 @@
 package com.gpm.gateway.web.rest;
 
 import com.gpm.gateway.security.SecurityUtils;
+import com.gpm.gateway.service.AclDiagnosticService;
 import com.gpm.gateway.service.UserService;
+import com.gpm.gateway.service.dto.AclDiagnosticSidsDTO;
 import com.gpm.gateway.service.dto.AdminUserDTO;
 import java.security.Principal;
 import org.slf4j.Logger;
@@ -33,12 +35,15 @@ public class AccountResource {
 
     private final UserService userService;
 
-    public AccountResource(UserService userService) {
+    private final AclDiagnosticService aclDiagnosticService;
+
+    public AccountResource(UserService userService, AclDiagnosticService aclDiagnosticService) {
         this.userService = userService;
+        this.aclDiagnosticService = aclDiagnosticService;
     }
 
     /**
-     * {@code GET  /account} : get the current user.
+     * {@code GET  /account} : get the current user along with resolved ACL SIDs diagnostic.
      *
      * @param principal the current user; resolves to {@code null} if not authenticated.
      * @return the current user.
@@ -48,7 +53,29 @@ public class AccountResource {
     @SuppressWarnings("unchecked")
     public Mono<AdminUserDTO> getAccount(Principal principal) {
         if (principal instanceof AbstractAuthenticationToken) {
-            return userService.getUserFromAuthentication((AbstractAuthenticationToken) principal);
+            AbstractAuthenticationToken authToken = (AbstractAuthenticationToken) principal;
+            return userService
+                .getUserFromAuthentication(authToken)
+                .flatMap(userDto ->
+                    aclDiagnosticService
+                        .getCurrentUserSids(authToken)
+                        .map(sids -> {
+                            userDto.setSids(sids);
+                            return userDto;
+                        })
+                );
+        } else {
+            throw new AccountResourceException("User could not be found");
+        }
+    }
+
+    /**
+     * {@code GET  /acl-diagnostic/me/sids} : get only the current user's resolved ACL SIDs diagnostic.
+     */
+    @GetMapping("/acl-diagnostic/me/sids")
+    public Mono<AclDiagnosticSidsDTO> getCurrentUserSids(Principal principal) {
+        if (principal instanceof AbstractAuthenticationToken) {
+            return aclDiagnosticService.getCurrentUserSids((AbstractAuthenticationToken) principal);
         } else {
             throw new AccountResourceException("User could not be found");
         }
