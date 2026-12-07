@@ -110,10 +110,29 @@ public final class SecurityUtils {
 
     @SuppressWarnings("unchecked")
     private static Collection<String> getRolesFromClaims(Map<String, Object> claims) {
-        return (Collection<String>) claims.getOrDefault(
-            "groups",
-            claims.getOrDefault("roles", claims.getOrDefault(CLAIMS_NAMESPACE + "roles", new ArrayList<>()))
-        );
+        if (claims == null || claims.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Set<String> roles = new LinkedHashSet<>();
+        addRolesFromClaim(roles, claims.get("groups"));
+        addRolesFromClaim(roles, claims.get("roles"));
+        addRolesFromClaim(roles, claims.get(CLAIMS_NAMESPACE + "roles"));
+
+        Object realmAccess = claims.get("realm_access");
+        if (realmAccess instanceof Map<?, ?>) {
+            addRolesFromClaim(roles, ((Map<?, ?>) realmAccess).get("roles"));
+        }
+        return roles;
+    }
+
+    private static void addRolesFromClaim(Set<String> target, Object claimValue) {
+        if (claimValue instanceof Collection<?>) {
+            for (Object item : (Collection<?>) claimValue) {
+                if (item instanceof String && !((String) item).isBlank()) {
+                    target.add(((String) item).trim());
+                }
+            }
+        }
     }
 
     private static List<GrantedAuthority> mapRolesToGrantedAuthorities(Collection<String> roles) {
