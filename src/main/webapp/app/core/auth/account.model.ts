@@ -2,6 +2,7 @@ export interface IAclDiagnosticSids {
   login?: string | null;
   principalSid?: string | null;
   societeSids?: string[];
+  clientSids?: string[];
   effectiveSids?: string[];
   status?: string | null;
   message?: string | null;
