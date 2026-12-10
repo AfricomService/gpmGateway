@@ -15,6 +15,7 @@ export interface IRessourceConflict {
   workOrderId: number;
   numFicheIntervention?: string | null;
   identifiantUnique?: string | null;
+  dateHeureDebutPrev?: string | null;
   dateHeureFinPrev?: string | null;
 }
 
@@ -28,13 +29,25 @@ export class WorkOrderRessourceService {
     return this.http.get<IWorkOrderRessource[]>(`${this.resourceUrl}/by-work-order/${workOrderId}`, { observe: 'response' });
   }
 
-  checkDisponibilite(ressourceIds: number[], excludeWorkOrderId: number | null): Observable<HttpResponse<IRessourceConflict[]>> {
+  /** dateDebutPrev / dateFinPrev : dates ISO (toISOString) de la période prévue du work order courant. */
+  checkDisponibilite(
+    ressourceIds: number[],
+    excludeWorkOrderId: number | null,
+    dateDebutPrev?: string | null,
+    dateFinPrev?: string | null
+  ): Observable<HttpResponse<IRessourceConflict[]>> {
     let params = new HttpParams();
     ressourceIds.forEach(id => {
       params = params.append('ressourceIds', id.toString());
     });
     if (excludeWorkOrderId !== null && excludeWorkOrderId !== undefined) {
       params = params.set('excludeWorkOrderId', excludeWorkOrderId.toString());
+    }
+    if (dateDebutPrev) {
+      params = params.set('dateHeureDebutPrev', dateDebutPrev);
+    }
+    if (dateFinPrev) {
+      params = params.set('dateHeureFinPrev', dateFinPrev);
     }
 
     return this.http.get<IRessourceConflict[]>(`${this.resourceUrl}/check-disponibilite`, { params, observe: 'response' });

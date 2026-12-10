@@ -532,6 +532,9 @@
                     Ce champ doit être une date et une heure.
                   </small>
                 </div>
+                <small class="form-text text-danger" *ngIf="editForm.errors?.datesInvalides">
+                  La date de fin doit être postérieure à la date de début.
+                </small>
               </div>
             </div>
           </div>
@@ -692,6 +695,7 @@
                       <fa-icon icon="search"></fa-icon>
                     </button>
                   </div>
+                  <div *ngIf="responsableError" class="cu-technicien-error">{{ responsableError }}</div>
                 </div>
                 <div class="cu-equipes-note-cell">
                   <ng-container *ngIf="selectedResponsable && !isEquipeRowEditing('responsable')">
@@ -940,6 +944,8 @@
                       <fa-icon icon="search"></fa-icon>
                     </button>
                   </div>
+
+                  <div *ngIf="responsableError" class="cu-technicien-error">{{ responsableError }}</div>
                 </div>
 
                 <!-- TECHNICIENS -->

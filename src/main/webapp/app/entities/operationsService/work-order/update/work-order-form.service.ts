@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { FormGroup, FormControl, Validators } from '@angular/forms';
+import { FormGroup, FormControl, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 
 import dayjs from 'dayjs/esm';
 import { DATE_TIME_FORMAT } from 'app/config/input.constants';
@@ -76,6 +76,17 @@ type WorkOrderFormGroupContent = {
 
 export type WorkOrderFormGroup = FormGroup<WorkOrderFormGroupContent>;
 
+/** La fin prévue doit être strictement postérieure au début prévu. */
+const datesPrevCoherentes = (group: AbstractControl): ValidationErrors | null => {
+  const debut = group.get('dateHeureDebutPrev')?.value;
+  const fin = group.get('dateHeureFinPrev')?.value;
+
+  if (!debut || !fin) {
+    return null;
+  }
+  return dayjs(fin as any).isAfter(dayjs(debut as any)) ? null : { datesInvalides: true };
+};
+
 @Injectable({ providedIn: 'root' })
 export class WorkOrderFormService {
   createWorkOrderFormGroup(workOrder: WorkOrderFormGroupInput = { id: null }): WorkOrderFormGroup {
@@ -83,56 +94,59 @@ export class WorkOrderFormService {
       ...this.getFormDefaults(),
       ...workOrder,
     });
-    return new FormGroup<WorkOrderFormGroupContent>({
-      id: new FormControl(
-        { value: workOrderRawValue.id, disabled: true },
-        {
-          nonNullable: true,
+    return new FormGroup<WorkOrderFormGroupContent>(
+      {
+        id: new FormControl(
+          { value: workOrderRawValue.id, disabled: true },
+          {
+            nonNullable: true,
+            validators: [Validators.required],
+          }
+        ),
+        identifiantUnique: new FormControl({ value: workOrderRawValue.identifiantUnique, disabled: true }),
+        clientId: new FormControl(workOrderRawValue.clientId),
+        affaireId: new FormControl(workOrderRawValue.affaireId),
+        demandeurContactId: new FormControl(workOrderRawValue.demandeurContactId),
+        vehiculeId: new FormControl(workOrderRawValue.vehiculeId),
+        otExterneId: new FormControl(workOrderRawValue.otExterneId),
+        valideurId: new FormControl(workOrderRawValue.valideurId),
+        valideurUserLogin: new FormControl(workOrderRawValue.valideurUserLogin),
+        dateHeureDebutPrev: new FormControl(workOrderRawValue.dateHeureDebutPrev, {
           validators: [Validators.required],
-        }
-      ),
-      identifiantUnique: new FormControl({ value: workOrderRawValue.identifiantUnique, disabled: true }),
-      clientId: new FormControl(workOrderRawValue.clientId),
-      affaireId: new FormControl(workOrderRawValue.affaireId),
-      demandeurContactId: new FormControl(workOrderRawValue.demandeurContactId),
-      vehiculeId: new FormControl(workOrderRawValue.vehiculeId),
-      otExterneId: new FormControl(workOrderRawValue.otExterneId),
-      valideurId: new FormControl(workOrderRawValue.valideurId),
-      valideurUserLogin: new FormControl(workOrderRawValue.valideurUserLogin),
-      dateHeureDebutPrev: new FormControl(workOrderRawValue.dateHeureDebutPrev, {
-        validators: [Validators.required],
-      }),
-      dateHeureFinPrev: new FormControl(workOrderRawValue.dateHeureFinPrev, {
-        validators: [Validators.required],
-      }),
-      dateHeureDebutReel: new FormControl(workOrderRawValue.dateHeureDebutReel),
-      dateHeureFinReel: new FormControl(workOrderRawValue.dateHeureFinReel),
-      missionDeNuit: new FormControl(workOrderRawValue.missionDeNuit, {
-        validators: [Validators.required],
-      }),
-      nombreNuits: new FormControl(workOrderRawValue.nombreNuits),
-      hebergement: new FormControl(workOrderRawValue.hebergement, {
-        validators: [Validators.required],
-      }),
-      nombreHebergements: new FormControl(workOrderRawValue.nombreHebergements),
-      remarque: new FormControl(workOrderRawValue.remarque),
-      numFicheIntervention: new FormControl(workOrderRawValue.numFicheIntervention),
-      statut: new FormControl(workOrderRawValue.statut, {
-        validators: [Validators.required],
-      }),
-      materielUtilise: new FormControl(workOrderRawValue.materielUtilise),
-      lieu: new FormControl(workOrderRawValue.lieu),
-      villeId: new FormControl(workOrderRawValue.villeId),
-      zoneId: new FormControl(workOrderRawValue.zoneId),
-      siteId: new FormControl(workOrderRawValue.siteId),
-      responsableId: new FormControl(workOrderRawValue.responsableId),
-      coordinateur: new FormControl(workOrderRawValue.coordinateur),
-      valideur: new FormControl(workOrderRawValue.valideur),
-      sousProjet: new FormControl(workOrderRawValue.sousProjet),
-      bonCommandeId: new FormControl(workOrderRawValue.bonCommandeId),
-      typeMission: new FormControl(workOrderRawValue.typeMission),
-      societeExecutrice: new FormControl(workOrderRawValue.societeExecutrice),
-    });
+        }),
+        dateHeureFinPrev: new FormControl(workOrderRawValue.dateHeureFinPrev, {
+          validators: [Validators.required],
+        }),
+        dateHeureDebutReel: new FormControl(workOrderRawValue.dateHeureDebutReel),
+        dateHeureFinReel: new FormControl(workOrderRawValue.dateHeureFinReel),
+        missionDeNuit: new FormControl(workOrderRawValue.missionDeNuit, {
+          validators: [Validators.required],
+        }),
+        nombreNuits: new FormControl(workOrderRawValue.nombreNuits),
+        hebergement: new FormControl(workOrderRawValue.hebergement, {
+          validators: [Validators.required],
+        }),
+        nombreHebergements: new FormControl(workOrderRawValue.nombreHebergements),
+        remarque: new FormControl(workOrderRawValue.remarque),
+        numFicheIntervention: new FormControl(workOrderRawValue.numFicheIntervention),
+        statut: new FormControl(workOrderRawValue.statut, {
+          validators: [Validators.required],
+        }),
+        materielUtilise: new FormControl(workOrderRawValue.materielUtilise),
+        lieu: new FormControl(workOrderRawValue.lieu),
+        villeId: new FormControl(workOrderRawValue.villeId),
+        zoneId: new FormControl(workOrderRawValue.zoneId),
+        siteId: new FormControl(workOrderRawValue.siteId),
+        responsableId: new FormControl(workOrderRawValue.responsableId),
+        coordinateur: new FormControl(workOrderRawValue.coordinateur),
+        valideur: new FormControl(workOrderRawValue.valideur),
+        sousProjet: new FormControl(workOrderRawValue.sousProjet),
+        bonCommandeId: new FormControl(workOrderRawValue.bonCommandeId),
+        typeMission: new FormControl(workOrderRawValue.typeMission),
+        societeExecutrice: new FormControl(workOrderRawValue.societeExecutrice),
+      },
+      { validators: [datesPrevCoherentes] }
+    );
   }
 
   getWorkOrder(form: WorkOrderFormGroup): IWorkOrder | NewWorkOrder {

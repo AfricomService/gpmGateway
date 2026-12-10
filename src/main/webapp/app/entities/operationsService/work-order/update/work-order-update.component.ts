@@ -1,8 +1,8 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { HttpResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
-import { concatMap, from, last, Observable, of, Subject, Subscription } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, finalize, map, switchMap } from 'rxjs/operators';
+import { concatMap, from, last, merge, Observable, of, Subject, Subscription } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, filter, finalize, map, switchMap } from 'rxjs/operators';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 import { WorkOrderFormService, WorkOrderFormGroup } from './work-order-form.service';
@@ -564,6 +564,9 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   technicienError = '';
   private technicienErrorTimeoutId?: ReturnType<typeof setTimeout>;
 
+  responsableError = '';
+  private responsableErrorTimeoutId?: ReturnType<typeof setTimeout>;
+
   // ================================
   // Véhicules (sélection multiple, persistée via WorkOrderVehicule) — même logique que les Techniciens
   // ================================
@@ -1029,6 +1032,21 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.loadSocietes();
     this.loadAffaires(''); // Pré-charge la liste des projets dès l'ouverture du formulaire
 
+    // Si l'utilisateur modifie la période prévue, on revérifie techniciens et véhicules déjà sélectionnés
+    const debutCtrl = this.editForm.get('dateHeureDebutPrev')!;
+    const finCtrl = this.editForm.get('dateHeureFinPrev')!;
+    merge(debutCtrl.valueChanges, finCtrl.valueChanges)
+      .pipe(
+        debounceTime(600),
+        filter(() => debutCtrl.dirty || finCtrl.dirty) // ignore les patchValue programmatiques (chargement)
+      )
+      .subscribe(() => {
+        this.verifierDisponibiliteTechniciens([...this.selectedTechniciens]);
+        this.verifierDisponibiliteVehicules([...this.selectedVehicules]);
+        this.verifierDisponibiliteRessources([...this.selectedRessources]);
+        this.verifierDisponibiliteResponsable(this.selectedResponsable, null);
+      });
+
     this.activatedRoute.data.subscribe(({ workOrder }) => {
       this.workOrder = workOrder;
       if (workOrder) {
@@ -1129,6 +1147,9 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.stepperService.clear(); // le stepper disparaît en quittant la page
     if (this.technicienErrorTimeoutId) {
       clearTimeout(this.technicienErrorTimeoutId);
+    }
+    if (this.responsableErrorTimeoutId) {
+      clearTimeout(this.responsableErrorTimeoutId);
     }
     if (this.vehiculeErrorTimeoutId) {
       clearTimeout(this.vehiculeErrorTimeoutId);
@@ -1665,6 +1686,17 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   }
 
   onResponsableSelectChange(responsable: IContactSociete | null): void {
+    const precedent = this.selectedResponsable;
+
+    // Mise à jour optimiste ; on revient à `precedent` si le contrôle détecte un chevauchement
+    this.appliquerResponsable(responsable);
+
+    if (responsable && responsable.id !== precedent?.id) {
+      this.verifierDisponibiliteResponsable(responsable, precedent);
+    }
+  }
+
+  private appliquerResponsable(responsable: IContactSociete | null): void {
     this.editForm.patchValue({
       responsableId: responsable?.id ?? null,
     });
@@ -1672,6 +1704,58 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.selectedResponsable = responsable;
     this.ensureInResponsables(responsable);
     this.applySocieteExecutriceFromResponsable(responsable);
+  }
+
+  /**
+   * Contrôle de chevauchement du responsable mission sur la période prévue.
+   * En cas de conflit (ou d'échec du contrôle), on restaure `precedent` (null = champ vidé).
+   */
+  private verifierDisponibiliteResponsable(candidat: IContactSociete | null, precedent: IContactSociete | null): void {
+    const id = candidat?.id;
+
+    if (id === null || id === undefined) {
+      return;
+    }
+
+    const nom = candidat?.nomPrenom ?? 'Ce responsable';
+    const { debut, fin } = this.periodePrevue;
+
+    this.workOrderService.checkDisponibiliteResponsable(id, this.workOrder?.id ?? null, debut, fin).subscribe({
+      next: res => {
+        const conflicts = res.body ?? [];
+        if (conflicts.length === 0) {
+          return;
+        }
+
+        this.restaurerResponsable(id, precedent);
+        this.showResponsableError(`${nom} est déjà responsable mission de ${this.formatConflit(conflicts[0])}.`);
+      },
+      error: () => {
+        // Fail-closed : on n'accepte pas le responsable si le contrôle échoue
+        this.restaurerResponsable(id, precedent);
+        this.showResponsableError('Impossible de vérifier la disponibilité du responsable pour le moment.');
+      },
+    });
+  }
+
+  /** Ne restaure que si l'utilisateur n'a pas changé de responsable entre-temps. */
+  private restaurerResponsable(idCandidat: number, precedent: IContactSociete | null): void {
+    if (this.selectedResponsable?.id === idCandidat) {
+      this.appliquerResponsable(precedent);
+    }
+  }
+
+  private showResponsableError(message: string): void {
+    this.responsableError = message;
+
+    if (this.responsableErrorTimeoutId) {
+      clearTimeout(this.responsableErrorTimeoutId);
+    }
+
+    this.responsableErrorTimeoutId = setTimeout(() => {
+      this.responsableError = '';
+      this.responsableErrorTimeoutId = undefined;
+    }, 4000);
   }
 
   /**
@@ -2140,6 +2224,32 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     }, 3000);
   }
 
+  /** Période prévue du formulaire au format ISO (UTC) pour les contrôles de disponibilité. */
+  private get periodePrevue(): { debut: string | null; fin: string | null } {
+    const d = this.editForm.get('dateHeureDebutPrev')?.value;
+    const f = this.editForm.get('dateHeureFinPrev')?.value;
+    const debut = d ? dayjs(d as any) : null;
+    const fin = f ? dayjs(f as any) : null;
+
+    return {
+      debut: debut?.isValid() ? debut.toISOString() : null,
+      fin: fin?.isValid() ? fin.toISOString() : null,
+    };
+  }
+
+  private formatConflit(conflict: {
+    identifiantUnique?: string | null;
+    numFicheIntervention?: string | null;
+    workOrderId: number;
+    dateHeureDebutPrev?: string | null;
+    dateHeureFinPrev?: string | null;
+  }): string {
+    const ref = conflict.identifiantUnique ?? conflict.numFicheIntervention ?? conflict.workOrderId;
+    const du = conflict.dateHeureDebutPrev ? new Date(conflict.dateHeureDebutPrev).toLocaleString() : '?';
+    const au = conflict.dateHeureFinPrev ? new Date(conflict.dateHeureFinPrev).toLocaleString() : '?';
+    return `le work order ${ref} du ${du} au ${au}`;
+  }
+
   // ================================
   // Techniciens (sélection multiple, persistée via WorkOrderTechniciens)
   // ================================
@@ -2228,9 +2338,20 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const idsAjoutes = ajouts.map(t => t.id).filter((id): id is number => id !== null && id !== undefined);
+    this.verifierDisponibiliteTechniciens(ajouts);
+  }
 
-    this.workOrderTechniciensService.checkDisponibilite(idsAjoutes, this.workOrder?.id ?? null).subscribe({
+  /** Contrôle de chevauchement des techniciens donnés sur la période prévue ; retire ceux qui sont en conflit. */
+  private verifierDisponibiliteTechniciens(candidats: IContactSociete[]): void {
+    const ids = candidats.map(t => t.id).filter((id): id is number => id !== null && id !== undefined);
+
+    if (ids.length === 0) {
+      return;
+    }
+
+    const { debut, fin } = this.periodePrevue;
+
+    this.workOrderTechniciensService.checkDisponibilite(ids, this.workOrder?.id ?? null, debut, fin).subscribe({
       next: res => {
         const conflicts = res.body ?? [];
         if (conflicts.length === 0) {
@@ -2241,16 +2362,17 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
         this.selectedTechniciens = this.selectedTechniciens.filter(t => !idsEnConflit.includes(t.id!));
 
         const messages = conflicts.map(conflict => {
-          const technicien = ajouts.find(t => t.id === conflict.contactSocieteId);
+          const technicien = candidats.find(t => t.id === conflict.contactSocieteId);
           const nom = technicien?.nomPrenom ?? 'Ce technicien';
-          const dateFin = conflict.dateHeureFinPrev ? new Date(conflict.dateHeureFinPrev).toLocaleString() : '';
-
-          return `${nom} est déjà affecté au work order ${
-            conflict.numFicheIntervention ?? conflict.workOrderId
-          } (mission en cours jusqu'au ${dateFin}).`;
+          return `${nom} est déjà affecté à ${this.formatConflit(conflict)}.`;
         });
 
         this.showTechnicienError(messages.join('\n'));
+      },
+      error: () => {
+        // En cas d'échec du contrôle, on n'accepte pas l'ajout (fail-closed)
+        this.selectedTechniciens = this.selectedTechniciens.filter(t => !candidats.some(c => c.id === t.id));
+        this.showTechnicienError('Impossible de vérifier la disponibilité des techniciens pour le moment.');
       },
     });
   }
@@ -2312,6 +2434,8 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     modalRef.componentInstance.initialSelection = this.selectedTechniciens;
     modalRef.componentInstance.checkDisponibilite = true;
     modalRef.componentInstance.excludeWorkOrderId = this.workOrder?.id ?? null;
+    modalRef.componentInstance.dateDebutPrev = this.periodePrevue.debut;
+    modalRef.componentInstance.dateFinPrev = this.periodePrevue.fin;
 
     modalRef.result
       .then((contacts: IContactSociete[]) => {
@@ -2376,9 +2500,20 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const idsAjoutes = ajouts.map(v => v.id).filter((id): id is number => id !== null && id !== undefined);
+    this.verifierDisponibiliteVehicules(ajouts);
+  }
 
-    this.workOrderVehiculeService.checkDisponibilite(idsAjoutes, this.workOrder?.id ?? null).subscribe({
+  /** Contrôle de chevauchement des véhicules donnés sur la période prévue ; retire ceux qui sont en conflit. */
+  private verifierDisponibiliteVehicules(candidats: IVehicule[]): void {
+    const ids = candidats.map(v => v.id).filter((id): id is number => id !== null && id !== undefined);
+
+    if (ids.length === 0) {
+      return;
+    }
+
+    const { debut, fin } = this.periodePrevue;
+
+    this.workOrderVehiculeService.checkDisponibilite(ids, this.workOrder?.id ?? null, debut, fin).subscribe({
       next: res => {
         const conflicts = res.body ?? [];
         if (conflicts.length === 0) {
@@ -2389,16 +2524,16 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
         this.selectedVehicules = this.selectedVehicules.filter(v => !idsEnConflit.includes(v.id!));
 
         const messages = conflicts.map(conflict => {
-          const vehicule = ajouts.find(v => v.id === conflict.vehiculeId);
+          const vehicule = candidats.find(v => v.id === conflict.vehiculeId);
           const label = vehicule ? `${vehicule.marque} ${vehicule.type} (${vehicule.matricule})` : 'Ce véhicule';
-          const dateFin = conflict.dateHeureFinPrev ? new Date(conflict.dateHeureFinPrev).toLocaleString() : '';
-
-          return `${label} est déjà affecté au work order ${
-            conflict.numFicheIntervention ?? conflict.workOrderId
-          } (mission en cours jusqu'au ${dateFin}).`;
+          return `${label} est déjà affecté à ${this.formatConflit(conflict)}.`;
         });
 
         this.showVehiculeError(messages.join('\n'));
+      },
+      error: () => {
+        this.selectedVehicules = this.selectedVehicules.filter(v => !candidats.some(c => c.id === v.id));
+        this.showVehiculeError('Impossible de vérifier la disponibilité des véhicules pour le moment.');
       },
     });
   }
@@ -2459,6 +2594,8 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     modalRef.componentInstance.initialSelection = this.selectedVehicules;
     modalRef.componentInstance.checkDisponibilite = true;
     modalRef.componentInstance.excludeWorkOrderId = this.workOrder?.id ?? null;
+    modalRef.componentInstance.dateDebutPrev = this.periodePrevue.debut;
+    modalRef.componentInstance.dateFinPrev = this.periodePrevue.fin;
     modalRef.componentInstance.societeId = societeId;
 
     modalRef.result
@@ -2482,9 +2619,20 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const idsAjoutes = ajouts.map(r => r.id).filter((id): id is number => id !== null && id !== undefined);
+    this.verifierDisponibiliteRessources(ajouts);
+  }
 
-    this.workOrderRessourceService.checkDisponibilite(idsAjoutes, this.workOrder?.id ?? null).subscribe({
+  /** Contrôle de chevauchement des ressources données sur la période prévue ; retire celles qui sont en conflit. */
+  private verifierDisponibiliteRessources(candidats: IRessource[]): void {
+    const ids = candidats.map(r => r.id).filter((id): id is number => id !== null && id !== undefined);
+
+    if (ids.length === 0) {
+      return;
+    }
+
+    const { debut, fin } = this.periodePrevue;
+
+    this.workOrderRessourceService.checkDisponibilite(ids, this.workOrder?.id ?? null, debut, fin).subscribe({
       next: res => {
         const conflicts = res.body ?? [];
         if (conflicts.length === 0) {
@@ -2495,16 +2643,16 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
         this.selectedRessources = this.selectedRessources.filter(r => !idsEnConflit.includes(r.id!));
 
         const messages = conflicts.map(conflict => {
-          const ressource = ajouts.find(r => r.id === conflict.ressourceId);
+          const ressource = candidats.find(r => r.id === conflict.ressourceId);
           const label = ressource?.nom ?? 'Cette ressource';
-          const dateFin = conflict.dateHeureFinPrev ? new Date(conflict.dateHeureFinPrev).toLocaleString() : '';
-
-          return `${label} est déjà affectée au work order ${
-            conflict.numFicheIntervention ?? conflict.workOrderId
-          } (mission en cours jusqu'au ${dateFin}).`;
+          return `${label} est déjà affectée à ${this.formatConflit(conflict)}.`;
         });
 
         this.showRessourceError(messages.join('\n'));
+      },
+      error: () => {
+        this.selectedRessources = this.selectedRessources.filter(r => !candidats.some(c => c.id === r.id));
+        this.showRessourceError('Impossible de vérifier la disponibilité des ressources pour le moment.');
       },
     });
   }
@@ -2565,6 +2713,8 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     modalRef.componentInstance.initialSelection = this.selectedRessources;
     modalRef.componentInstance.checkDisponibilite = true;
     modalRef.componentInstance.excludeWorkOrderId = this.workOrder?.id ?? null;
+    modalRef.componentInstance.dateDebutPrev = this.periodePrevue.debut;
+    modalRef.componentInstance.dateFinPrev = this.periodePrevue.fin;
     modalRef.componentInstance.societeId = societeId;
 
     modalRef.result
@@ -2925,7 +3075,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   protected subscribeToSaveResponse(result: Observable<HttpResponse<IWorkOrder>>): void {
     result.pipe(finalize(() => this.onSaveFinalize())).subscribe({
       next: response => this.onSaveSuccess(response.body),
-      error: () => this.onSaveError(),
+      error: err => this.onSaveError(err),
     });
   }
 
@@ -2978,7 +3128,14 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
           }
           this.uploadPendingPieceJointesThenNavigate(workOrderId);
         },
-        error: () => this.uploadPendingPieceJointesThenNavigate(workOrderId),
+        error: err => {
+          // Verrou serveur (technicien/véhicule indisponible) : on affiche le message avant de naviguer
+          const detail = err?.error?.detail ?? err?.error?.title;
+          if (err?.status === 400 && detail) {
+            alert(detail);
+          }
+          this.uploadPendingPieceJointesThenNavigate(workOrderId);
+        },
       });
   }
   /**
@@ -3016,8 +3173,12 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.router.navigate([workOrderId, 'edit'], { relativeTo: this.activatedRoute.parent });
   }
 
-  protected onSaveError(): void {
-    // Api for inheritance.
+  protected onSaveError(err?: any): void {
+    // Verrou serveur (ex. responsable indisponible) : on affiche le message renvoyé par le backend
+    const detail = err?.error?.detail ?? err?.error?.title;
+    if (err?.status === 400 && detail) {
+      this.showResponsableError(detail);
+    }
   }
 
   protected onSaveFinalize(): void {
