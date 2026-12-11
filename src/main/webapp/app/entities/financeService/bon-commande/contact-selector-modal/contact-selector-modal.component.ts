@@ -27,6 +27,10 @@ export class ContactSelectorModalComponent implements OnInit {
   // Work order courant à exclure du contrôle (mode édition)
   @Input() excludeWorkOrderId: number | null = null;
 
+  // Période prévue du work order courant (ISO) : sert au contrôle de chevauchement
+  @Input() dateDebutPrev: string | null = null;
+  @Input() dateFinPrev: string | null = null;
+
   // Optionnel : si renseigné, ne liste que les contacts de cette société
   @Input() societeId: number | null = null;
 
@@ -126,28 +130,31 @@ export class ContactSelectorModalComponent implements OnInit {
     this.conflictMessage = null;
     this.checkingContactId = contact.id;
 
-    this.workOrderTechniciensService.checkDisponibilite([contact.id], this.excludeWorkOrderId).subscribe({
-      next: res => {
-        this.checkingContactId = null;
-        const conflicts = res.body ?? [];
+    this.workOrderTechniciensService
+      .checkDisponibilite([contact.id], this.excludeWorkOrderId, this.dateDebutPrev, this.dateFinPrev)
+      .subscribe({
+        next: res => {
+          this.checkingContactId = null;
+          const conflicts = res.body ?? [];
 
-        if (conflicts.length === 0) {
-          onAvailable();
-          return;
-        }
+          if (conflicts.length === 0) {
+            onAvailable();
+            return;
+          }
 
-        const conflict = conflicts[0];
-        const dateFin = conflict.dateHeureFinPrev ? new Date(conflict.dateHeureFinPrev).toLocaleString() : '';
+          const conflict = conflicts[0];
+          const du = conflict.dateHeureDebutPrev ? new Date(conflict.dateHeureDebutPrev).toLocaleString() : '?';
+          const au = conflict.dateHeureFinPrev ? new Date(conflict.dateHeureFinPrev).toLocaleString() : '?';
 
-        this.conflictMessage =
-          `${contact.nomPrenom ?? 'Ce technicien'} est déjà affecté au work order ` +
-          `${conflict.numFicheIntervention ?? conflict.workOrderId} (mission en cours jusqu'au ${dateFin}).`;
-      },
-      error: () => {
-        this.checkingContactId = null;
-        this.conflictMessage = 'Impossible de vérifier la disponibilité du technicien pour le moment.';
-      },
-    });
+          this.conflictMessage =
+            `${contact.nomPrenom ?? 'Ce technicien'} est déjà affecté au work order ` +
+            `${conflict.identifiantUnique ?? conflict.numFicheIntervention ?? conflict.workOrderId} du ${du} au ${au}.`;
+        },
+        error: () => {
+          this.checkingContactId = null;
+          this.conflictMessage = 'Impossible de vérifier la disponibilité du technicien pour le moment.';
+        },
+      });
   }
 
   isSelected(contact: IContactSociete): boolean {

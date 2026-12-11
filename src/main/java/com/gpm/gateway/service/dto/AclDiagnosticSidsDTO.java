@@ -17,6 +17,8 @@ public class AclDiagnosticSidsDTO implements Serializable {
 
     private List<String> societeSids = new ArrayList<>();
 
+    private List<String> clientSids = new ArrayList<>();
+
     private List<String> effectiveSids = new ArrayList<>();
 
     private String status;
@@ -49,6 +51,14 @@ public class AclDiagnosticSidsDTO implements Serializable {
 
     public void setSocieteSids(List<String> societeSids) {
         this.societeSids = societeSids != null ? societeSids : new ArrayList<>();
+    }
+
+    public List<String> getClientSids() {
+        return clientSids;
+    }
+
+    public void setClientSids(List<String> clientSids) {
+        this.clientSids = clientSids != null ? clientSids : new ArrayList<>();
     }
 
     public List<String> getEffectiveSids() {

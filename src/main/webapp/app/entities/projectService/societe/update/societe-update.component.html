@@ -294,8 +294,18 @@
               <button (click)="$event.stopPropagation(); openCreateContactModal()" class="btn-cu-add me-2" type="button">
                 <fa-icon icon="plus"></fa-icon>&nbsp;Ajouter un nouveau contact
               </button>
-              <button type="button" class="btn-cu-add" (click)="$event.stopPropagation(); openOrgaModal()">
+              <button type="button" class="btn-cu-add me-2" (click)="$event.stopPropagation(); openOrgaModal()">
                 <fa-icon icon="cloud-download-alt"></fa-icon>&nbsp;Importer de OrgaCare
+              </button>
+              <button
+                type="button"
+                class="btn-cu-add btn-cu-excel"
+                title="Exporter la liste affichée (recherche et filtres appliqués)"
+                [disabled]="isExportingContacts || !contactsAssocies.length"
+                (click)="$event.stopPropagation(); exportContactsExcel()"
+              >
+                <span *ngIf="isExportingContacts" class="spinner-border spinner-border-sm"></span>
+                <fa-icon *ngIf="!isExportingContacts" icon="file-excel"></fa-icon>&nbsp;Exporter Excel
               </button>
               <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
             </span>
@@ -304,14 +314,40 @@
           <div class="cu-accordion-body" *ngIf="isSectionOpen('contacts')">
             <!-- Search -->
             <div class="mb-3">
-              <input
-                type="text"
-                class="form-control"
-                placeholder="Rechercher par nom/prénom ou matricule..."
-                [ngModel]="contactsSearchTerm"
-                [ngModelOptions]="{ standalone: true }"
-                (ngModelChange)="onContactsSearchChange($event)"
-              />
+              <div class="cu-search-bar">
+                <span class="cu-search-icon"><fa-icon icon="search"></fa-icon></span>
+                <input
+                  type="text"
+                  class="cu-search-input"
+                  placeholder="Rechercher par nom/prénom ou matricule..."
+                  [ngModel]="contactsSearchTerm"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="onContactsSearchChange($event)"
+                />
+                <button
+                  type="button"
+                  class="cu-search-filter-btn"
+                  [class.active]="activeContactsFiltersCount > 0"
+                  title="Filtrer par rôle / agence"
+                  (click)="openContactsFilterModal()"
+                >
+                  <fa-icon icon="sliders-h"></fa-icon>
+                  <span class="cu-search-filter-count" *ngIf="activeContactsFiltersCount > 0">{{ activeContactsFiltersCount }}</span>
+                </button>
+              </div>
+
+              <!-- Filtres actifs -->
+              <div class="cu-filter-chips" *ngIf="activeContactsFiltersCount > 0">
+                <span class="cu-filter-chip" *ngFor="let roleId of filterRoleIds">
+                  <fa-icon icon="user-tag"></fa-icon>{{ getRoleLabel(roleId) }}
+                  <button type="button" title="Retirer" (click)="removeFilterRole(roleId)">&times;</button>
+                </span>
+                <span class="cu-filter-chip" *ngFor="let agenceId of filterAgenceIds">
+                  <fa-icon icon="building"></fa-icon>{{ getAgenceLabel(agenceId) }}
+                  <button type="button" title="Retirer" (click)="removeFilterAgence(agenceId)">&times;</button>
+                </span>
+                <button type="button" class="cu-filter-clear" (click)="resetContactsFilters()">Tout effacer</button>
+              </div>
             </div>
 
             <div *ngIf="contactsAssocies.length > 0; else noContacts" class="cu-item-list">
@@ -473,7 +509,11 @@
             </div>
             <ng-template #noContacts>
               <div class="cu-empty" *ngIf="!isLoadingContacts">
-                <fa-icon icon="info-circle"></fa-icon>&nbsp;Aucun contact associé à cette société
+                <fa-icon icon="info-circle"></fa-icon>&nbsp;{{
+                  hasActiveContactsSearch
+                    ? 'Aucun contact ne correspond aux critères de recherche'
+                    : 'Aucun contact associé à cette société'
+                }}
               </div>
               <div class="cu-empty" *ngIf="isLoadingContacts">
                 <span class="spinner-border spinner-border-sm me-2"></span>Chargement des contacts...
@@ -894,6 +934,77 @@
         (click)="isCreatingContact ? createContactSociete(modal) : saveContactSociete(modal)"
       >
         Enregistrer
+      </button>
+    </div>
+  </ng-template>
+
+  <ng-template #contactsFilterModal let-modal>
+    <div class="modal-header">
+      <h5 class="modal-title"><fa-icon icon="sliders-h" class="me-2"></fa-icon>Filtrer les contacts</h5>
+      <button type="button" class="btn-close" (click)="modal.dismiss()"></button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Par rôle -->
+      <div class="cf-modal-section">
+        <div class="cf-modal-section-title">
+          <span><fa-icon icon="user-tag" class="me-2"></fa-icon>Par rôle</span>
+          <button type="button" class="cf-modal-link" *ngIf="tmpFilterRoleIds.length" (click)="tmpFilterRoleIds = []">Effacer</button>
+        </div>
+        <div class="cf-option-grid" *ngIf="roles.length; else noRolesFilter">
+          <button
+            type="button"
+            class="cf-option"
+            *ngFor="let role of roles"
+            [class.selected]="isTmpRoleSelected(role.id!)"
+            (click)="toggleTmpRole(role.id!)"
+          >
+            <fa-icon *ngIf="isTmpRoleSelected(role.id!)" icon="check"></fa-icon>
+            {{ role.label }}
+          </button>
+        </div>
+        <ng-template #noRolesFilter><div class="text-muted small">Aucun rôle disponible</div></ng-template>
+      </div>
+
+      <!-- Par agence -->
+      <div class="cf-modal-section">
+        <div class="cf-modal-section-title">
+          <span><fa-icon icon="building" class="me-2"></fa-icon>Par agence</span>
+          <button type="button" class="cf-modal-link" *ngIf="tmpFilterAgenceIds.length" (click)="tmpFilterAgenceIds = []">Effacer</button>
+        </div>
+
+        <ng-container *ngIf="agencesAssociees.length; else noAgencesFilter">
+          <input
+            type="text"
+            class="form-control form-control-sm mb-2"
+            placeholder="Rechercher une agence..."
+            [(ngModel)]="filterAgenceSearchTerm"
+            [ngModelOptions]="{ standalone: true }"
+          />
+          <div class="cf-option-grid">
+            <button
+              type="button"
+              class="cf-option"
+              *ngFor="let agence of filteredAgencesForFilter"
+              [class.selected]="isTmpAgenceSelected(agence.id!)"
+              (click)="toggleTmpAgence(agence.id!)"
+            >
+              <fa-icon *ngIf="isTmpAgenceSelected(agence.id!)" icon="check"></fa-icon>
+              {{ agence.designation }}
+            </button>
+          </div>
+        </ng-container>
+        <ng-template #noAgencesFilter><div class="text-muted small">Aucune agence associée à cette société</div></ng-template>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-danger me-auto" (click)="resetContactsFilters(modal)">
+        <fa-icon icon="undo"></fa-icon>&nbsp;Réinitialiser
+      </button>
+      <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss()">Annuler</button>
+      <button type="button" class="btn-cu-save-modal" (click)="applyContactsFilters(modal)">
+        Appliquer ({{ tmpFilterRoleIds.length + tmpFilterAgenceIds.length }})
       </button>
     </div>
   </ng-template>

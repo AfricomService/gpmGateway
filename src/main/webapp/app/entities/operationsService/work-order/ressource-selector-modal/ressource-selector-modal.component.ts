@@ -22,6 +22,10 @@ export class RessourceSelectorModalComponent implements OnInit {
   // Work order courant à exclure du contrôle (mode édition)
   @Input() excludeWorkOrderId: number | null = null;
 
+  // Période prévue du work order courant (ISO) : sert au contrôle de chevauchement
+  @Input() dateDebutPrev: string | null = null;
+  @Input() dateFinPrev: string | null = null;
+
   // Société de l'affaire sélectionnée : les ressources affichées sont restreintes à cette société
   @Input() societeId: number | null = null;
 
@@ -88,28 +92,31 @@ export class RessourceSelectorModalComponent implements OnInit {
     this.conflictMessage = null;
     this.checkingRessourceId = ressource.id;
 
-    this.workOrderRessourceService.checkDisponibilite([ressource.id], this.excludeWorkOrderId).subscribe({
-      next: res => {
-        this.checkingRessourceId = null;
-        const conflicts = res.body ?? [];
+    this.workOrderRessourceService
+      .checkDisponibilite([ressource.id], this.excludeWorkOrderId, this.dateDebutPrev, this.dateFinPrev)
+      .subscribe({
+        next: res => {
+          this.checkingRessourceId = null;
+          const conflicts = res.body ?? [];
 
-        if (conflicts.length === 0) {
-          onAvailable();
-          return;
-        }
+          if (conflicts.length === 0) {
+            onAvailable();
+            return;
+          }
 
-        const conflict = conflicts[0];
-        const dateFin = conflict.dateHeureFinPrev ? new Date(conflict.dateHeureFinPrev).toLocaleString() : '';
+          const conflict = conflicts[0];
+          const du = conflict.dateHeureDebutPrev ? new Date(conflict.dateHeureDebutPrev).toLocaleString() : '?';
+          const au = conflict.dateHeureFinPrev ? new Date(conflict.dateHeureFinPrev).toLocaleString() : '?';
 
-        this.conflictMessage =
-          `${ressource.nom ?? 'Cette ressource'} est déjà affectée au work order ` +
-          `${conflict.numFicheIntervention ?? conflict.workOrderId} (mission en cours jusqu'au ${dateFin}).`;
-      },
-      error: () => {
-        this.checkingRessourceId = null;
-        this.conflictMessage = 'Impossible de vérifier la disponibilité de la ressource pour le moment.';
-      },
-    });
+          this.conflictMessage =
+            `${ressource.nom ?? 'Cette ressource'} est déjà affectée au work order ` +
+            `${conflict.identifiantUnique ?? conflict.numFicheIntervention ?? conflict.workOrderId} du ${du} au ${au}.`;
+        },
+        error: () => {
+          this.checkingRessourceId = null;
+          this.conflictMessage = 'Impossible de vérifier la disponibilité de la ressource pour le moment.';
+        },
+      });
   }
 
   isSelected(ressource: IRessource): boolean {
