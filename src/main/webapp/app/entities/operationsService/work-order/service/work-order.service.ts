@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import dayjs from 'dayjs/esm';
@@ -10,6 +10,7 @@ import { createRequestOption } from 'app/core/request/request-util';
 import { IWorkOrder, NewWorkOrder } from '../work-order.model';
 import { StatutWO } from 'app/entities/enumerations/statut-wo.model';
 import { IMissionLine } from 'app/entities/operationsService/mission/mission.model';
+import { ITechnicienConflict } from './work-order-techniciens.service';
 
 export type PartialUpdateWorkOrder = Partial<IWorkOrder> & Pick<IWorkOrder, 'id'>;
 
@@ -67,6 +68,31 @@ export class WorkOrderService {
     return this.http
       .get<RestWorkOrder>(`${this.resourceUrl}/${id}`, { observe: 'response' })
       .pipe(map(res => this.convertResponseFromServer(res)));
+  }
+
+  /** Le responsable est-il déjà responsable mission d'un autre WO dont la période prévue chevauche ? */
+  checkDisponibiliteResponsable(
+    responsableId: number,
+    excludeWorkOrderId?: number | null,
+    dateDebutPrev?: string | null,
+    dateFinPrev?: string | null
+  ): Observable<HttpResponse<ITechnicienConflict[]>> {
+    let params = new HttpParams().set('responsableId', responsableId.toString());
+
+    if (excludeWorkOrderId !== null && excludeWorkOrderId !== undefined) {
+      params = params.set('excludeWorkOrderId', excludeWorkOrderId.toString());
+    }
+    if (dateDebutPrev) {
+      params = params.set('dateHeureDebutPrev', dateDebutPrev);
+    }
+    if (dateFinPrev) {
+      params = params.set('dateHeureFinPrev', dateFinPrev);
+    }
+
+    return this.http.get<ITechnicienConflict[]>(`${this.resourceUrl}/check-disponibilite-responsable`, {
+      params,
+      observe: 'response',
+    });
   }
 
   query(req?: any): Observable<EntityArrayResponseType> {

@@ -33,6 +33,13 @@ export type EntityResponseType = HttpResponse<ISociete>;
 export type EntityArrayResponseType = HttpResponse<ISociete[]>;
 export type EntityArrayResponseTypePeronne = HttpResponse<IPersonne[]>;
 
+export interface IContactsSearchCriteria {
+  societeId: number;
+  term?: string;
+  roleIds?: number[];
+  agenceIds?: number[];
+}
+
 export interface IContactSocieteKeycloakResult {
   contactSociete: IContactSociete;
   generatedPassword: string;
@@ -188,6 +195,26 @@ export class SocieteService {
     return this.http
       .get<RestSociete[]>(`${this.resourceUrlContactSoc}/search`, { params: options, observe: 'response' })
       .pipe(map(res => this.convertResponseArrayFromServer(res)));
+  }
+
+  searchContactsAdvanced(criteria: IContactsSearchCriteria): Observable<HttpResponse<IContactSociete[]>> {
+    const params = this.buildContactsSearchParams(criteria);
+    return this.http.get<IContactSociete[]>(`${this.resourceUrlContactSoc}/search-advanced`, { params, observe: 'response' });
+  }
+
+  exportContactsExcel(criteria: IContactsSearchCriteria): Observable<HttpResponse<Blob>> {
+    const params = this.buildContactsSearchParams(criteria);
+    return this.http.get(`${this.resourceUrlContactSoc}/export-excel`, { params, observe: 'response', responseType: 'blob' });
+  }
+
+  private buildContactsSearchParams(criteria: IContactsSearchCriteria): HttpParams {
+    let params = new HttpParams().set('societeId', criteria.societeId.toString());
+    if (criteria.term?.trim()) {
+      params = params.set('term', criteria.term.trim());
+    }
+    (criteria.roleIds ?? []).forEach(id => (params = params.append('roleIds', id.toString())));
+    (criteria.agenceIds ?? []).forEach(id => (params = params.append('agenceIds', id.toString())));
+    return params;
   }
 
   deleteContact(contactId: number): Observable<HttpResponse<{}>> {

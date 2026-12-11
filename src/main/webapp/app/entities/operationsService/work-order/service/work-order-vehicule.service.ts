@@ -10,6 +10,7 @@ export interface IVehiculeConflict {
   workOrderId: number;
   numFicheIntervention?: string | null;
   identifiantUnique?: string | null;
+  dateHeureDebutPrev?: string | null;
   dateHeureFinPrev: string;
 }
 
@@ -31,12 +32,24 @@ export class WorkOrderVehiculeService {
     });
   }
 
-  checkDisponibilite(vehiculeIds: number[], excludeWorkOrderId?: number | null): Observable<HttpResponse<IVehiculeConflict[]>> {
+  /** dateDebutPrev / dateFinPrev : dates ISO (toISOString) de la période prévue du work order courant. */
+  checkDisponibilite(
+    vehiculeIds: number[],
+    excludeWorkOrderId?: number | null,
+    dateDebutPrev?: string | null,
+    dateFinPrev?: string | null
+  ): Observable<HttpResponse<IVehiculeConflict[]>> {
     let params = new HttpParams();
     vehiculeIds.forEach(id => (params = params.append('vehiculeIds', id.toString())));
 
     if (excludeWorkOrderId !== null && excludeWorkOrderId !== undefined) {
       params = params.set('excludeWorkOrderId', excludeWorkOrderId.toString());
+    }
+    if (dateDebutPrev) {
+      params = params.set('dateHeureDebutPrev', dateDebutPrev);
+    }
+    if (dateFinPrev) {
+      params = params.set('dateHeureFinPrev', dateFinPrev);
     }
 
     return this.http.get<IVehiculeConflict[]>(`${this.resourceUrl}/check-disponibilite`, {

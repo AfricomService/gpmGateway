@@ -22,6 +22,10 @@ export class VehiculeSelectorModalComponent implements OnInit {
   // Work order courant à exclure du contrôle (mode édition)
   @Input() excludeWorkOrderId: number | null = null;
 
+  // Période prévue du work order courant (ISO) : sert au contrôle de chevauchement
+  @Input() dateDebutPrev: string | null = null;
+  @Input() dateFinPrev: string | null = null;
+
   // Société de l'affaire sélectionnée : les véhicules affichés sont restreints à cette société
   @Input() societeId: number | null = null;
 
@@ -88,28 +92,31 @@ export class VehiculeSelectorModalComponent implements OnInit {
     this.conflictMessage = null;
     this.checkingVehiculeId = vehicule.id;
 
-    this.workOrderVehiculeService.checkDisponibilite([vehicule.id], this.excludeWorkOrderId).subscribe({
-      next: res => {
-        this.checkingVehiculeId = null;
-        const conflicts = res.body ?? [];
+    this.workOrderVehiculeService
+      .checkDisponibilite([vehicule.id], this.excludeWorkOrderId, this.dateDebutPrev, this.dateFinPrev)
+      .subscribe({
+        next: res => {
+          this.checkingVehiculeId = null;
+          const conflicts = res.body ?? [];
 
-        if (conflicts.length === 0) {
-          onAvailable();
-          return;
-        }
+          if (conflicts.length === 0) {
+            onAvailable();
+            return;
+          }
 
-        const conflict = conflicts[0];
-        const dateFin = conflict.dateHeureFinPrev ? new Date(conflict.dateHeureFinPrev).toLocaleString() : '';
+          const conflict = conflicts[0];
+          const du = conflict.dateHeureDebutPrev ? new Date(conflict.dateHeureDebutPrev).toLocaleString() : '?';
+          const au = conflict.dateHeureFinPrev ? new Date(conflict.dateHeureFinPrev).toLocaleString() : '?';
 
-        this.conflictMessage =
-          `${vehicule.matricule ?? 'Ce véhicule'} est déjà affecté au work order ` +
-          `${conflict.numFicheIntervention ?? conflict.workOrderId} (mission en cours jusqu'au ${dateFin}).`;
-      },
-      error: () => {
-        this.checkingVehiculeId = null;
-        this.conflictMessage = 'Impossible de vérifier la disponibilité du véhicule pour le moment.';
-      },
-    });
+          this.conflictMessage =
+            `${vehicule.matricule ?? 'Ce véhicule'} est déjà affecté au work order ` +
+            `${conflict.identifiantUnique ?? conflict.numFicheIntervention ?? conflict.workOrderId} du ${du} au ${au}.`;
+        },
+        error: () => {
+          this.checkingVehiculeId = null;
+          this.conflictMessage = 'Impossible de vérifier la disponibilité du véhicule pour le moment.';
+        },
+      });
   }
 
   isSelected(vehicule: IVehicule): boolean {

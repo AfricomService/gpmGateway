@@ -10,6 +10,7 @@ export interface ITechnicienConflict {
   workOrderId: number;
   numFicheIntervention?: string | null;
   identifiantUnique?: string | null;
+  dateHeureDebutPrev?: string | null;
   dateHeureFinPrev: string;
 }
 
@@ -31,12 +32,24 @@ export class WorkOrderTechniciensService {
     });
   }
 
-  checkDisponibilite(contactSocieteIds: number[], excludeWorkOrderId?: number | null): Observable<HttpResponse<ITechnicienConflict[]>> {
+  /** dateDebutPrev / dateFinPrev : dates ISO (toISOString) de la période prévue du work order courant. */
+  checkDisponibilite(
+    contactSocieteIds: number[],
+    excludeWorkOrderId?: number | null,
+    dateDebutPrev?: string | null,
+    dateFinPrev?: string | null
+  ): Observable<HttpResponse<ITechnicienConflict[]>> {
     let params = new HttpParams();
     contactSocieteIds.forEach(id => (params = params.append('contactSocieteIds', id.toString())));
 
     if (excludeWorkOrderId !== null && excludeWorkOrderId !== undefined) {
       params = params.set('excludeWorkOrderId', excludeWorkOrderId.toString());
+    }
+    if (dateDebutPrev) {
+      params = params.set('dateHeureDebutPrev', dateDebutPrev);
+    }
+    if (dateFinPrev) {
+      params = params.set('dateHeureFinPrev', dateFinPrev);
     }
 
     return this.http.get<ITechnicienConflict[]>(`${this.resourceUrl}/check-disponibilite`, {
