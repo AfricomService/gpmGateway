@@ -46,7 +46,7 @@
             <!-- Identifiant unique généré côté serveur (WO-0001-26) — persisté mais non modifiable manuellement -->
             <input type="hidden" formControlName="identifiantUnique" data-cy="identifiantUnique" />
 
-            <!-- LIGNE 1 : PROJET (affaire) + CODE PROJET (lecture seule) -->
+            <!-- LIGNE 1 : PROJET (affaire) + CODE PROJET + SOCIETE EXECUTRICE (lecture seule) -->
             <div class="row">
               <div class="col-md-6 mb-3">
                 <label
@@ -101,7 +101,7 @@
                 </div>
               </div>
 
-              <div class="col-md-6 mb-3">
+              <div class="col-md-2 mb-3">
                 <label class="form-label" for="field_codeProjet">Code projet</label>
                 <input
                   type="text"
@@ -109,18 +109,17 @@
                   id="field_codeProjet"
                   data-cy="codeProjet"
                   [value]="selectedAffaireCode ?? ''"
-                  placeholder="Sélectionnez d'abord un projet"
+                  [title]="selectedAffaireCode ?? ''"
+                  placeholder="—"
                   readonly
                 />
               </div>
-            </div>
 
-            <!-- LIGNE 1 bis : SOCIETE EXECUTRICE + TYPE MISSION -->
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label class="form-label" for="field_societeExecutrice">Société exécutrice</label>
+              <!-- SOCIETE EXECUTRICE (le type mission est calculé côté backend) -->
+              <div class="col-md-4 mb-3">
+                <label class="form-label" for="field_societeExecutriceLabel">Société exécutrice</label>
 
-                <!-- ID réel de la société exécutrice (persisté), dérivé de la société principale de l'affaire -->
+                <!-- ID réel de la société exécutrice (persisté), dérivé du responsable mission / société principale de l'affaire -->
                 <input type="hidden" formControlName="societeExecutrice" data-cy="societeExecutrice" />
 
                 <input
@@ -129,28 +128,10 @@
                   id="field_societeExecutriceLabel"
                   data-cy="societeExecutriceLabel"
                   [value]="societeExecutriceLabel"
+                  [title]="societeExecutriceLabel"
                   placeholder="Sélectionnez d'abord un projet"
                   readonly
                 />
-              </div>
-
-              <div class="col-md-6 mb-3">
-                <label class="form-label" for="field_typeMission">Type mission</label>
-
-                <ng-select
-                  id="field_typeMission"
-                  data-cy="typeMission"
-                  name="typeMission"
-                  formControlName="typeMission"
-                  [items]="typeMissionOptions"
-                  bindLabel="label"
-                  bindValue="value"
-                  [searchable]="false"
-                  [clearable]="true"
-                  class="custom-ng-select"
-                  placeholder="Sélectionner un type de mission..."
-                >
-                </ng-select>
               </div>
             </div>
 

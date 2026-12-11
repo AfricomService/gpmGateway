@@ -207,13 +207,9 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   };
 
   // ================================
-  // Société exécutrice + Type mission
+  // Société exécutrice (le type mission est calculé côté backend à partir du responsable mission)
   // ================================
   societesSharedCollection: ISociete[] = [];
-  readonly typeMissionOptions: { value: string; label: string }[] = [
-    { value: 'Principale', label: 'Principale' },
-    { value: 'Intermédiaire', label: 'Intermédiaire' },
-  ];
 
   /** Raison sociale de la société exécutrice (lecture seule), retrouvée à partir de l'id du formulaire. */
   get societeExecutriceLabel(): string {
