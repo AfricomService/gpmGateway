@@ -802,3 +802,18 @@
     color: #2f6fed;
   }
 }
+/* ============ BOUTON EXPORT EXCEL ============ */
+.btn-cu-excel {
+  background: rgba(33, 115, 70, 0.1);
+  color: #217346;
+
+  &:hover:not(:disabled) {
+    background: #217346;
+    color: #ffffff;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}

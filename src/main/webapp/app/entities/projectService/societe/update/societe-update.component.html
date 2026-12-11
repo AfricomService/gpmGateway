@@ -294,8 +294,18 @@
               <button (click)="$event.stopPropagation(); openCreateContactModal()" class="btn-cu-add me-2" type="button">
                 <fa-icon icon="plus"></fa-icon>&nbsp;Ajouter un nouveau contact
               </button>
-              <button type="button" class="btn-cu-add" (click)="$event.stopPropagation(); openOrgaModal()">
+              <button type="button" class="btn-cu-add me-2" (click)="$event.stopPropagation(); openOrgaModal()">
                 <fa-icon icon="cloud-download-alt"></fa-icon>&nbsp;Importer de OrgaCare
+              </button>
+              <button
+                type="button"
+                class="btn-cu-add btn-cu-excel"
+                title="Exporter la liste affichée (recherche et filtres appliqués)"
+                [disabled]="isExportingContacts || !contactsAssocies.length"
+                (click)="$event.stopPropagation(); exportContactsExcel()"
+              >
+                <span *ngIf="isExportingContacts" class="spinner-border spinner-border-sm"></span>
+                <fa-icon *ngIf="!isExportingContacts" icon="file-excel"></fa-icon>&nbsp;Exporter Excel
               </button>
               <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
             </span>

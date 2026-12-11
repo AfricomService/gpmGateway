@@ -57,6 +57,8 @@ export class SocieteUpdateComponent implements OnInit {
   tmpFilterAgenceIds: number[] = [];
   filterAgenceSearchTerm = '';
 
+  isExportingContacts = false;
+
   // ── Contacts Associés ─────────────────────────────────────────
   contactsAssocies: IContactSociete[] = [];
   isLoadingContacts = false;
@@ -531,6 +533,40 @@ export class SocieteUpdateComponent implements OnInit {
 
   getAgenceLabel(agenceId: number): string {
     return this.agencesAssociees.find(a => a.id === agenceId)?.designation ?? `Agence #${agenceId}`;
+  }
+
+  // ── Export Excel contacts ─────────────────────────────────────
+  exportContactsExcel(): void {
+    if (!this.societe?.id || this.isExportingContacts) {
+      return;
+    }
+    this.isExportingContacts = true;
+
+    this.societeService
+      .exportContactsExcel({
+        societeId: this.societe.id,
+        term: this.contactsSearchTerm,
+        roleIds: this.filterRoleIds,
+        agenceIds: this.filterAgenceIds,
+      })
+      .pipe(finalize(() => (this.isExportingContacts = false)))
+      .subscribe({
+        next: res => {
+          if (!res.body) {
+            return;
+          }
+          const identifiant = this.societe?.identifiantUnique ?? String(this.societe?.id ?? '');
+          const today = new Date().toISOString().slice(0, 10); // AAAA-MM-JJ
+          const filename = `contacts_${identifiant}_${today}.xlsx`.replace(/[\\/:*?"<>|\s]+/g, '_');
+
+          const url = window.URL.createObjectURL(res.body);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = filename;
+          link.click();
+          window.URL.revokeObjectURL(url);
+        },
+      });
   }
 
   deleteContact(contact: IContactSociete): void {
