@@ -49,6 +49,14 @@ export class SocieteUpdateComponent implements OnInit {
   contactsSearchTerm = '';
   isDeletingContactId: number | null = null;
 
+  // ── Filtres avancés contacts (rôle / agence) ───────────────────
+  @ViewChild('contactsFilterModal') contactsFilterModal!: TemplateRef<unknown>;
+  filterRoleIds: number[] = []; // filtres appliqués
+  filterAgenceIds: number[] = [];
+  tmpFilterRoleIds: number[] = []; // filtres en cours d'édition dans le modal
+  tmpFilterAgenceIds: number[] = [];
+  filterAgenceSearchTerm = '';
+
   // ── Contacts Associés ─────────────────────────────────────────
   contactsAssocies: IContactSociete[] = [];
   isLoadingContacts = false;
@@ -422,28 +430,107 @@ export class SocieteUpdateComponent implements OnInit {
 
     this.isLoadingContacts = true;
 
-    const term = this.contactsSearchTerm.trim();
-    const request$ = term
-      ? this.societeService.searchContacts({
-          societeId: this.societe.id,
-          nomPrenom: term,
-          matricule: term,
-        })
-      : this.societeService.queryContacts({ societeId: this.societe.id });
-
-    request$.pipe(finalize(() => (this.isLoadingContacts = false))).subscribe({
-      next: (res: HttpResponse<IContactSociete[]>) => {
-        this.contactsAssocies = res.body ?? [];
-      },
-      error: () => {
-        this.contactsAssocies = [];
-      },
-    });
+    this.societeService
+      .searchContactsAdvanced({
+        societeId: this.societe.id,
+        term: this.contactsSearchTerm,
+        roleIds: this.filterRoleIds,
+        agenceIds: this.filterAgenceIds,
+      })
+      .pipe(finalize(() => (this.isLoadingContacts = false)))
+      .subscribe({
+        next: (res: HttpResponse<IContactSociete[]>) => {
+          this.contactsAssocies = res.body ?? [];
+        },
+        error: () => {
+          this.contactsAssocies = [];
+        },
+      });
   }
 
   onContactsSearchChange(value: string): void {
     this.contactsSearchTerm = value;
     this.loadContactsAssocies();
+  }
+
+  // ── Filtres avancés (rôle / agence) ───────────────────────────
+  get activeContactsFiltersCount(): number {
+    return this.filterRoleIds.length + this.filterAgenceIds.length;
+  }
+
+  get hasActiveContactsSearch(): boolean {
+    return this.activeContactsFiltersCount > 0 || !!this.contactsSearchTerm.trim();
+  }
+
+  get filteredAgencesForFilter(): IAgence[] {
+    const term = this.filterAgenceSearchTerm.trim().toLowerCase();
+    if (!term) {
+      return this.agencesAssociees;
+    }
+    return this.agencesAssociees.filter(
+      a => (a.designation ?? '').toLowerCase().includes(term) || (a.ville ?? '').toLowerCase().includes(term)
+    );
+  }
+
+  openContactsFilterModal(): void {
+    this.tmpFilterRoleIds = [...this.filterRoleIds];
+    this.tmpFilterAgenceIds = [...this.filterAgenceIds];
+    this.filterAgenceSearchTerm = '';
+    this.modalService.open(this.contactsFilterModal, { size: 'lg', centered: true });
+  }
+
+  isTmpRoleSelected(roleId: number): boolean {
+    return this.tmpFilterRoleIds.includes(roleId);
+  }
+
+  toggleTmpRole(roleId: number): void {
+    this.tmpFilterRoleIds = this.isTmpRoleSelected(roleId)
+      ? this.tmpFilterRoleIds.filter(id => id !== roleId)
+      : [...this.tmpFilterRoleIds, roleId];
+  }
+
+  isTmpAgenceSelected(agenceId: number): boolean {
+    return this.tmpFilterAgenceIds.includes(agenceId);
+  }
+
+  toggleTmpAgence(agenceId: number): void {
+    this.tmpFilterAgenceIds = this.isTmpAgenceSelected(agenceId)
+      ? this.tmpFilterAgenceIds.filter(id => id !== agenceId)
+      : [...this.tmpFilterAgenceIds, agenceId];
+  }
+
+  applyContactsFilters(modal: NgbModalRef): void {
+    this.filterRoleIds = [...this.tmpFilterRoleIds];
+    this.filterAgenceIds = [...this.tmpFilterAgenceIds];
+    modal.close();
+    this.loadContactsAssocies();
+  }
+
+  resetContactsFilters(modal?: NgbModalRef): void {
+    this.filterRoleIds = [];
+    this.filterAgenceIds = [];
+    this.tmpFilterRoleIds = [];
+    this.tmpFilterAgenceIds = [];
+    modal?.close();
+    this.loadContactsAssocies();
+  }
+
+  removeFilterRole(roleId: number): void {
+    this.filterRoleIds = this.filterRoleIds.filter(id => id !== roleId);
+    this.loadContactsAssocies();
+  }
+
+  removeFilterAgence(agenceId: number): void {
+    this.filterAgenceIds = this.filterAgenceIds.filter(id => id !== agenceId);
+    this.loadContactsAssocies();
+  }
+
+  getRoleLabel(roleId: number): string {
+    return this.roles.find(r => r.id === roleId)?.label ?? `Rôle #${roleId}`;
+  }
+
+  getAgenceLabel(agenceId: number): string {
+    return this.agencesAssociees.find(a => a.id === agenceId)?.designation ?? `Agence #${agenceId}`;
   }
 
   deleteContact(contact: IContactSociete): void {

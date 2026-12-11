@@ -190,6 +190,22 @@ export class SocieteService {
       .pipe(map(res => this.convertResponseArrayFromServer(res)));
   }
 
+  searchContactsAdvanced(criteria: {
+    societeId: number;
+    term?: string;
+    roleIds?: number[];
+    agenceIds?: number[];
+  }): Observable<HttpResponse<IContactSociete[]>> {
+    let params = new HttpParams().set('societeId', criteria.societeId.toString());
+    if (criteria.term?.trim()) {
+      params = params.set('term', criteria.term.trim());
+    }
+    (criteria.roleIds ?? []).forEach(id => (params = params.append('roleIds', id.toString())));
+    (criteria.agenceIds ?? []).forEach(id => (params = params.append('agenceIds', id.toString())));
+
+    return this.http.get<IContactSociete[]>(`${this.resourceUrlContactSoc}/search-advanced`, { params, observe: 'response' });
+  }
+
   deleteContact(contactId: number): Observable<HttpResponse<{}>> {
     return this.http.delete(`${this.resourceUrlContactSoc}/${contactId}`, { observe: 'response' });
   }

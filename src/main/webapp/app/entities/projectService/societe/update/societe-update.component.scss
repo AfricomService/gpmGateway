@@ -102,7 +102,7 @@
   padding: 0.5rem 1.25rem;
   border-radius: 8px;
   border: none;
-  background: var(--cp-accent);
+  background: var(--cp-accent, #2f6fed); // fallback : le modal est rendu hors de .societe-update-page
   color: #ffffff;
   font-weight: 600;
   font-size: 0.85rem;
@@ -111,7 +111,7 @@
   transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
 
   &:hover:not(:disabled) {
-    background: var(--cp-accent-hover);
+    background: var(--cp-accent-hover, #4f86f2);
     box-shadow: 0 8px 18px -8px rgba(47, 111, 237, 0.7);
     transform: translateY(-1px);
   }
@@ -612,4 +612,193 @@
 
 .cu-item-panel {
   min-width: 0;
+}
+/* ============ BARRE DE RECHERCHE CONTACTS ============ */
+.cu-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--cp-surface);
+  border: 1px solid var(--cp-border);
+  border-radius: 12px;
+  padding: 0.3rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:focus-within {
+    border-color: var(--cp-accent);
+    box-shadow: 0 0 0 0.15rem var(--cp-accent-soft);
+  }
+}
+
+.cu-search-icon {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #2f6fed, #1f55c9);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+}
+
+.cu-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.9rem;
+  color: var(--cp-text);
+
+  &::placeholder {
+    color: var(--cp-text-muted);
+  }
+}
+
+.cu-search-filter-btn {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--cp-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease, color 0.2s ease;
+
+  &:hover,
+  &.active {
+    background: var(--cp-accent-soft);
+    color: var(--cp-accent);
+  }
+}
+
+.cu-search-filter-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--cp-accent);
+  color: #ffffff;
+  font-size: 0.6rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cu-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.cu-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.35rem 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--cp-accent-soft);
+  color: var(--cp-accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  button {
+    border: none;
+    background: transparent;
+    color: inherit;
+    padding: 0 0.2rem;
+    font-size: 0.95rem;
+    line-height: 1;
+
+    &:hover {
+      color: var(--cp-danger);
+    }
+  }
+}
+
+.cu-filter-clear {
+  border: none;
+  background: transparent;
+  color: var(--cp-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: underline;
+
+  &:hover {
+    color: var(--cp-danger);
+  }
+}
+
+/* ============ MODAL FILTRE CONTACTS (rendu hors .societe-update-page → couleurs en dur) ============ */
+.cf-modal-section + .cf-modal-section {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px dashed #e9ecf2;
+}
+
+.cf-modal-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #5b6475;
+  margin-bottom: 0.6rem;
+}
+
+.cf-modal-link {
+  border: none;
+  background: transparent;
+  color: #2f6fed;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.cf-option-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.cf-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid #e9ecf2;
+  background: #ffffff;
+  color: #5b6475;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+
+  &:hover {
+    border-color: #2f6fed;
+    color: #2f6fed;
+  }
+
+  &.selected {
+    background: rgba(47, 111, 237, 0.1);
+    border-color: #2f6fed;
+    color: #2f6fed;
+  }
 }
