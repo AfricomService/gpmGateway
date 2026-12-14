@@ -2,9 +2,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpResponse } from '@angular/common/http';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { FormBuilder } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { of, Subject, from } from 'rxjs';
+
+import { AccountService } from 'app/core/auth/account.service';
 
 import { BonCommandeFormService } from './bon-commande-form.service';
 import { BonCommandeService } from '../service/bon-commande.service';
@@ -31,6 +33,13 @@ describe('BonCommande Management Update Component', () => {
             params: from([{}]),
           },
         },
+        {
+          provide: AccountService,
+          useValue: {
+            hasAnyAuthority: jest.fn(() => false),
+            identity: jest.fn(() => of(null)),
+          },
+        },
       ],
     })
       .overrideTemplate(BonCommandeUpdateComponent, '')
@@ -46,12 +55,23 @@ describe('BonCommande Management Update Component', () => {
 
   describe('ngOnInit', () => {
     it('Should update editForm', () => {
-      const bonCommande: IBonCommande = { id: 456 };
+      const bonCommande: IBonCommande = { id: 456, canWrite: true };
 
       activatedRoute.data = of({ bonCommande });
       comp.ngOnInit();
 
       expect(comp.bonCommande).toEqual(bonCommande);
+    });
+
+    it('Should redirect to view when user only has READ access (canWrite is false)', () => {
+      const router = TestBed.inject(Router);
+      const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+      const bonCommande: IBonCommande = { id: 456, canRead: true, canWrite: false };
+
+      activatedRoute.data = of({ bonCommande });
+      comp.ngOnInit();
+
+      expect(navigateSpy).toHaveBeenCalledWith(['/bon-commande', 456, 'view'], { replaceUrl: true });
     });
   });
 
@@ -59,7 +79,7 @@ describe('BonCommande Management Update Component', () => {
     it('Should call update service on save for existing entity', () => {
       // GIVEN
       const saveSubject = new Subject<HttpResponse<IBonCommande>>();
-      const bonCommande = { id: 123 };
+      const bonCommande = { id: 123, canWrite: true };
       jest.spyOn(bonCommandeFormService, 'getBonCommande').mockReturnValue(bonCommande);
       jest.spyOn(bonCommandeService, 'update').mockReturnValue(saveSubject);
       jest.spyOn(comp, 'previousState');
@@ -105,7 +125,7 @@ describe('BonCommande Management Update Component', () => {
     it('Should set isSaving to false on error', () => {
       // GIVEN
       const saveSubject = new Subject<HttpResponse<IBonCommande>>();
-      const bonCommande = { id: 123 };
+      const bonCommande = { id: 123, canWrite: true };
       jest.spyOn(bonCommandeService, 'update').mockReturnValue(saveSubject);
       jest.spyOn(comp, 'previousState');
       activatedRoute.data = of({ bonCommande });

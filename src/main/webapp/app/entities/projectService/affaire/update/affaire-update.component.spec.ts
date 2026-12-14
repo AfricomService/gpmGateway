@@ -2,9 +2,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpResponse } from '@angular/common/http';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { FormBuilder } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { of, Subject, from } from 'rxjs';
+
+import { AccountService } from 'app/core/auth/account.service';
 
 import { AffaireFormService } from './affaire-form.service';
 import { AffaireService } from '../service/affaire.service';
@@ -32,6 +34,14 @@ describe('Affaire Management Update Component', () => {
           provide: ActivatedRoute,
           useValue: {
             params: from([{}]),
+            queryParamMap: of(convertToParamMap({})),
+          },
+        },
+        {
+          provide: AccountService,
+          useValue: {
+            hasAnyAuthority: jest.fn(() => false),
+            identity: jest.fn(() => of(null)),
           },
         },
       ],
@@ -50,7 +60,7 @@ describe('Affaire Management Update Component', () => {
 
   describe('ngOnInit', () => {
     it('Should call Client query and add missing value', () => {
-      const affaire: IAffaire = { id: 456 };
+      const affaire: IAffaire = { id: 456, canWrite: true };
       const client: IClient = { id: 33411 };
       affaire.client = client;
 
@@ -72,7 +82,7 @@ describe('Affaire Management Update Component', () => {
     });
 
     it('Should update editForm', () => {
-      const affaire: IAffaire = { id: 456 };
+      const affaire: IAffaire = { id: 456, canWrite: true };
       const client: IClient = { id: 20972 };
       affaire.client = client;
 
@@ -82,13 +92,24 @@ describe('Affaire Management Update Component', () => {
       expect(comp.clientsSharedCollection).toContain(client);
       expect(comp.affaire).toEqual(affaire);
     });
+
+    it('Should redirect to view when user only has READ access (canWrite is false)', () => {
+      const router = TestBed.inject(Router);
+      const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+      const affaire: IAffaire = { id: 456, canRead: true, canWrite: false };
+
+      activatedRoute.data = of({ affaire });
+      comp.ngOnInit();
+
+      expect(navigateSpy).toHaveBeenCalledWith(['/affaire', 456, 'view'], { replaceUrl: true });
+    });
   });
 
   describe('save', () => {
     it('Should call update service on save for existing entity', () => {
       // GIVEN
       const saveSubject = new Subject<HttpResponse<IAffaire>>();
-      const affaire = { id: 123 };
+      const affaire = { id: 123, canWrite: true };
       jest.spyOn(affaireFormService, 'getAffaire').mockReturnValue(affaire);
       jest.spyOn(affaireService, 'update').mockReturnValue(saveSubject);
       jest.spyOn(comp, 'previousState');
@@ -134,7 +155,7 @@ describe('Affaire Management Update Component', () => {
     it('Should set isSaving to false on error', () => {
       // GIVEN
       const saveSubject = new Subject<HttpResponse<IAffaire>>();
-      const affaire = { id: 123 };
+      const affaire = { id: 123, canWrite: true };
       jest.spyOn(affaireService, 'update').mockReturnValue(saveSubject);
       jest.spyOn(comp, 'previousState');
       activatedRoute.data = of({ affaire });

@@ -300,6 +300,10 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
 
     this.activatedRoute.data.subscribe(({ otExterne }) => {
       this.otExterne = otExterne;
+      if (otExterne?.id !== null && otExterne?.id !== undefined && !otExterne.canWrite) {
+        void this.router.navigate(['/ot-externe', otExterne.id, 'view'], { replaceUrl: true });
+        return;
+      }
       if (otExterne) {
         this.updateForm(otExterne);
       } else {

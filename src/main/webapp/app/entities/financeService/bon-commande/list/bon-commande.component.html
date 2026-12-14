@@ -141,7 +141,7 @@
                 <span class="bc-amount bc-amount-muted">{{ bonCommande.montantConsomme }}</span>
               </td>
               <td class="text-end" data-label="Actions">
-                <div class="bc-actions">
+                <div class="bc-actions" *ngIf="bonCommande.canWrite">
                   <button
                     type="button"
                     (click)="delete(bonCommande); $event.stopPropagation()"
@@ -166,7 +166,7 @@
       <div class="bc-card-item" *ngFor="let bonCommande of bonCommandes; trackBy: trackId" (click)="onRowDoubleClick(bonCommande)">
         <div class="bc-card-item-header">
           <span class="bc-card-ref">{{ bonCommande.identifiantUnique || '#' + bonCommande.id }}</span>
-          <div class="bc-actions">
+          <div class="bc-actions" *ngIf="bonCommande.canWrite">
             <button
               type="button"
               (click)="delete(bonCommande); $event.stopPropagation()"

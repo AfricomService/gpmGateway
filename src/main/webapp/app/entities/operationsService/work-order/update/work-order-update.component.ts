@@ -1045,6 +1045,14 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
 
     this.activatedRoute.data.subscribe(({ workOrder }) => {
       this.workOrder = workOrder;
+      if (workOrder?.id !== null && workOrder?.id !== undefined) {
+        const canReactivateFinished =
+          workOrder.statut === StatutWO.Fin && this.accountService.hasAnyAuthority([Authority.ADMIN, Authority.CAN_ACTIVATE_WO]);
+        if (!workOrder.canWrite && !canReactivateFinished) {
+          void this.router.navigate(['/work-order', workOrder.id, 'view'], { replaceUrl: true });
+          return;
+        }
+      }
       if (workOrder) {
         this.updateForm(workOrder);
       }

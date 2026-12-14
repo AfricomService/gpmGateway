@@ -9,7 +9,7 @@
     <div class="d-flex gap-2">
       <button (click)="previousState()" class="btn btn-light rounded-3">Retour</button>
 
-      <button [routerLink]="['/affaire', affaire?.id, 'edit']" class="btn btn-primary rounded-3">Éditer</button>
+      <button *ngIf="canWrite" [routerLink]="['/affaire', affaire?.id, 'edit']" class="btn btn-primary rounded-3">Éditer</button>
     </div>
   </div>
 
@@ -30,6 +30,11 @@
       <ng-template ngbPanelContent>
         <div class="row g-3">
           <div class="col-md-6">
+            <small class="text-muted">Code projet</small>
+            <div class="fw-semibold">{{ affaire?.identifiantUnique || '—' }}</div>
+          </div>
+
+          <div class="col-md-6">
             <small class="text-muted">N° Affaire</small>
             <div class="fw-semibold">{{ affaire?.numAffaire }}</div>
           </div>
@@ -40,11 +45,16 @@
           </div>
 
           <div class="col-md-6">
+            <small class="text-muted">Société Principale</small>
+            <div>{{ societeName || '—' }}</div>
+          </div>
+
+          <div class="col-md-6">
             <small class="text-muted">Bon de commande</small>
             <div>{{ affaire?.bonDeCommande }}</div>
           </div>
 
-          <div class="col-md-6">
+          <div class="col-md-6" *jhiHasAnyAuthority="'ROLE_CAN_SEE_PRICE'">
             <small class="text-muted">Montant</small>
             <div>{{ affaire?.montant }} {{ affaire?.devise }}</div>
           </div>
@@ -60,13 +70,18 @@
           </div>
 
           <div class="col-md-6">
-            <small class="text-muted">Client</small>
-            <div>{{ affaire?.client?.raisonSociale }}</div>
+            <small class="text-muted">Client Demandeur</small>
+            <div>{{ clientDemandeurName || '—' }}</div>
+          </div>
+
+          <div class="col-md-6">
+            <small class="text-muted">Client Finale</small>
+            <div>{{ affaire?.client?.raisonSociale || '—' }}</div>
           </div>
 
           <div class="col-md-6">
             <small class="text-muted">Responsable</small>
-            <div>{{ affaire?.responsableProjetUserLogin }}</div>
+            <div>{{ responsableName || affaire?.responsableProjetUserLogin || '—' }}</div>
           </div>
 
           <div class="col-md-6">
@@ -131,44 +146,16 @@
               <tr>
                 <th>Ville</th>
                 <th>Zone</th>
-                <th>Tarif Base</th>
-                <th>Tarif Nuit</th>
+                <th *jhiHasAnyAuthority="'ROLE_CAN_SEE_PRICE'">Tarif Base</th>
+                <th *jhiHasAnyAuthority="'ROLE_CAN_SEE_PRICE'">Tarif Nuit</th>
               </tr>
             </thead>
             <tbody>
               <tr *ngFor="let m of matrice" (click)="navigateToMatrice(m.id)" style="cursor: pointer" class="hover-row">
                 <td>{{ m.ville?.nom }}</td>
                 <td>{{ m.zone?.nom }}</td>
-                <td>{{ m.tarifBase }} DT</td>
-                <td>{{ m.tarifMissionNuit }} DT</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </ng-template>
-    </ngb-panel>
-
-    <!-- 🔹 DOCUMENTS -->
-    <ngb-panel id="docs">
-      <ng-template ngbPanelTitle>
-        <div class="d-flex align-items-center text-primary">
-          <span class="fw-bold">Documents</span>
-        </div>
-      </ng-template>
-
-      <ng-template ngbPanelContent>
-        <div class="table-responsive">
-          <table class="table align-middle mb-0">
-            <thead class="text-muted small">
-              <tr>
-                <th>Nom</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let d of documents">
-                <td>{{ d.name }}</td>
-                <td><fa-icon icon="download"></fa-icon></td>
+                <td *jhiHasAnyAuthority="'ROLE_CAN_SEE_PRICE'">{{ m.tarifBase }} DT</td>
+                <td *jhiHasAnyAuthority="'ROLE_CAN_SEE_PRICE'">{{ m.tarifMissionNuit }} DT</td>
               </tr>
             </tbody>
           </table>
@@ -177,7 +164,7 @@
     </ngb-panel>
 
     <!-- 🔹 BUDGET -->
-    <ngb-panel id="budget">
+    <ngb-panel id="budget" *jhiHasAnyAuthority="'ROLE_CAN_SEE_PRICE'">
       <ng-template ngbPanelTitle>
         <div class="d-flex align-items-center text-primary">
           <span class="fw-bold">Budget</span>
