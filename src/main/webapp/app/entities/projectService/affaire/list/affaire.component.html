@@ -65,7 +65,13 @@
         <button (click)="refresh()" [disabled]="isLoading" class="btn-affaire-refresh" title="Actualiser" type="button">
           <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
         </button>
-        <button [routerLink]="['/affaire/new']" class="btn-affaire-new" data-cy="entityCreateButton" id="jh-create-entity">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_CAN_Create_Affaire']"
+          [routerLink]="['/affaire/new']"
+          class="btn-affaire-new"
+          data-cy="entityCreateButton"
+          id="jh-create-entity"
+        >
           <fa-icon icon="plus"></fa-icon>
           <span>Nouveau projet</span>
         </button>
@@ -115,7 +121,7 @@
         *ngFor="let affaire of filteredAffaires; trackBy: trackId"
         class="affaire-card"
         data-cy="entityTable"
-        title="Double-cliquer pour éditer"
+        [title]="affaire.canWrite ? 'Double-cliquer pour éditer' : 'Double-cliquer pour consulter'"
         (dblclick)="goToEdit(affaire)"
       >
         <div class="affaire-card-header">
@@ -134,7 +140,7 @@
         <div class="affaire-card-footer">
           <span class="affaire-montant">{{ affaire.montant | number: '1.2-2' }} {{ affaire.devise }}</span>
 
-          <div class="card-actions">
+          <div class="card-actions" *ngIf="affaire.canWrite">
             <button
               (click)="$event.stopPropagation(); delete(affaire)"
               class="action-btn btn-delete"
@@ -185,7 +191,7 @@
           <tr
             *ngFor="let affaire of filteredAffaires; trackBy: trackId"
             data-cy="entityTable"
-            title="Double-cliquer pour éditer"
+            [title]="affaire.canWrite ? 'Double-cliquer pour éditer' : 'Double-cliquer pour consulter'"
             (dblclick)="goToEdit(affaire)"
           >
             <td>{{ affaire.identifiantUnique }}</td>
@@ -201,7 +207,14 @@
             <td>{{ affaire.dateDebut | formatMediumDate }}</td>
             <td>{{ affaire.dateCloture | formatMediumDate }}</td>
             <td class="text-end" (click)="$event.stopPropagation()">
-              <button (click)="delete(affaire)" class="action-btn btn-delete" data-cy="entityDeleteButton" title="Supprimer" type="button">
+              <button
+                *ngIf="affaire.canWrite"
+                (click)="delete(affaire)"
+                class="action-btn btn-delete"
+                data-cy="entityDeleteButton"
+                title="Supprimer"
+                type="button"
+              >
                 <fa-icon icon="trash-alt"></fa-icon>
               </button>
             </td>

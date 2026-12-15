@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { Authority } from 'app/config/authority.constants';
 import { UserRouteAccessService } from 'app/core/auth/user-route-access.service';
 import { DetailRessourceComponent } from '../list/detail-ressource.component';
 import { DetailRessourceDetailComponent } from '../detail/detail-ressource-detail.component';
@@ -28,6 +29,9 @@ const detailRessourceRoute: Routes = [
   {
     path: 'new',
     component: DetailRessourceUpdateComponent,
+    data: {
+      authorities: [Authority.ADMIN, Authority.CAN_CREATE_RESSOURCES],
+    },
     resolve: {
       detailRessource: DetailRessourceRoutingResolveService,
     },

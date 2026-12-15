@@ -1,5 +1,7 @@
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
+import { RouterTestingModule } from '@angular/router/testing';
 import { of } from 'rxjs';
 
 import { WorkOrderDetailComponent } from './work-order-detail.component';
@@ -10,11 +12,12 @@ describe('WorkOrder Management Detail Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule, RouterTestingModule],
       declarations: [WorkOrderDetailComponent],
       providers: [
         {
           provide: ActivatedRoute,
-          useValue: { data: of({ workOrder: { id: 123 } }) },
+          useValue: { data: of({ workOrder: { id: 123, canRead: true, canWrite: false } }) },
         },
       ],
     })
@@ -31,6 +34,7 @@ describe('WorkOrder Management Detail Component', () => {
 
       // THEN
       expect(comp.workOrder).toEqual(expect.objectContaining({ id: 123 }));
+      expect(comp.canWrite).toBe(false);
     });
   });
 });

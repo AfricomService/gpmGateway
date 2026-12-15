@@ -1,160 +1,513 @@
-<div class="d-flex justify-content-center">
-  <div class="col-8">
-    <div *ngIf="workOrder">
-      <h2 data-cy="workOrderDetailsHeading">
-        <span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.detail.title">Work Order</span>
-      </h2>
-
-      <hr />
-
+<div class="cu-work-order-update">
+  <div class="cu-container">
+    <div *ngIf="workOrder" data-cy="workOrderDetailsHeading">
       <jhi-alert-error></jhi-alert-error>
-
       <jhi-alert></jhi-alert>
 
-      <dl class="row-md jh-entity-details">
-        <dt><span jhiTranslate="global.field.id">ID</span></dt>
-        <dd>
-          <span>{{ workOrder.id }}</span>
-        </dd>
-        <dt>
-          <span
-            jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.clientId"
-            [ngbTooltip]="'gpmGatewayApp.operationsServiceWorkOrder.help.clientId' | translate"
-            >Client Id</span
-          >
-        </dt>
-        <dd>
-          <span>{{ workOrder.clientId }}</span>
-        </dd>
-        <dt>
-          <span
-            jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.affaireId"
-            [ngbTooltip]="'gpmGatewayApp.operationsServiceWorkOrder.help.affaireId' | translate"
-            >Affaire Id</span
-          >
-        </dt>
-        <dd>
-          <span>{{ workOrder.affaireId }}</span>
-        </dd>
-        <dt>
-          <span
-            jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.demandeurContactId"
-            [ngbTooltip]="'gpmGatewayApp.operationsServiceWorkOrder.help.demandeurContactId' | translate"
-            >Demandeur Contact Id</span
-          >
-        </dt>
-        <dd>
-          <span>{{ workOrder.demandeurContactId }}</span>
-        </dd>
-        <dt>
-          <span
-            jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.vehiculeId"
-            [ngbTooltip]="'gpmGatewayApp.operationsServiceWorkOrder.help.vehiculeId' | translate"
-            >Vehicule Id</span
-          >
-        </dt>
-        <dd>
-          <span>{{ workOrder.vehiculeId }}</span>
-        </dd>
-        <dt>
-          <span
-            jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.otExterneId"
-            [ngbTooltip]="'gpmGatewayApp.operationsServiceWorkOrder.help.otExterneId' | translate"
-            >Ot Externe Id</span
-          >
-        </dt>
-        <dd>
-          <span>{{ workOrder.otExterneId }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.valideurId">Valideur Id</span></dt>
-        <dd>
-          <span>{{ workOrder.valideurId }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.valideurUserLogin">Valideur User Login</span></dt>
-        <dd>
-          <span>{{ workOrder.valideurUserLogin }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.dateHeureDebutPrev">Date Heure Debut Prev</span></dt>
-        <dd>
-          <span>{{ workOrder.dateHeureDebutPrev | formatMediumDatetime }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.dateHeureFinPrev">Date Heure Fin Prev</span></dt>
-        <dd>
-          <span>{{ workOrder.dateHeureFinPrev | formatMediumDatetime }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.dateHeureDebutReel">Date Heure Debut Reel</span></dt>
-        <dd>
-          <span>{{ workOrder.dateHeureDebutReel | formatMediumDatetime }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.dateHeureFinReel">Date Heure Fin Reel</span></dt>
-        <dd>
-          <span>{{ workOrder.dateHeureFinReel | formatMediumDatetime }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.missionDeNuit">Mission De Nuit</span></dt>
-        <dd>
-          <span>{{ workOrder.missionDeNuit }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.nombreNuits">Nombre Nuits</span></dt>
-        <dd>
-          <span>{{ workOrder.nombreNuits }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.hebergement">Hebergement</span></dt>
-        <dd>
-          <span>{{ workOrder.hebergement }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.nombreHebergements">Nombre Hebergements</span></dt>
-        <dd>
-          <span>{{ workOrder.nombreHebergements }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.remarque">Remarque</span></dt>
-        <dd>
-          <span>{{ workOrder.remarque }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.numFicheIntervention">Num Fiche Intervention</span></dt>
-        <dd>
-          <span>{{ workOrder.numFicheIntervention }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.statut">Statut</span></dt>
-        <dd>
-          <span jhiTranslate="{{ 'gpmGatewayApp.StatutWO.' + workOrder.statut }}">{{ workOrder.statut }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.materielUtilise">Materiel Utilise</span></dt>
-        <dd>
-          <span>{{ workOrder.materielUtilise }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.createdAt">Created At</span></dt>
-        <dd>
-          <span>{{ workOrder.createdAt | formatMediumDatetime }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.updatedAt">Updated At</span></dt>
-        <dd>
-          <span>{{ workOrder.updatedAt | formatMediumDatetime }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.createdBy">Created By</span></dt>
-        <dd>
-          <span>{{ workOrder.createdBy }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.createdByUserLogin">Created By User Login</span></dt>
-        <dd>
-          <span>{{ workOrder.createdByUserLogin }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.updatedBy">Updated By</span></dt>
-        <dd>
-          <span>{{ workOrder.updatedBy }}</span>
-        </dd>
-        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.updatedByUserLogin">Updated By User Login</span></dt>
-        <dd>
-          <span>{{ workOrder.updatedByUserLogin }}</span>
-        </dd>
-      </dl>
+      <!-- ====================================================== -->
+      <!-- TOOLBAR -->
+      <!-- ====================================================== -->
+      <div class="cu-toolbar cu-toolbar-end">
+        <span class="cu-badge-id" *ngIf="badgeLabel">{{ badgeLabel }}</span>
 
-      <button type="submit" (click)="previousState()" class="btn btn-info" data-cy="entityDetailsBackButton">
-        <fa-icon icon="arrow-left"></fa-icon>&nbsp;<span jhiTranslate="entity.action.back">Retour</span>
-      </button>
+        <button *ngIf="canWrite" type="button" class="btn-cu-edit" title="Modifier" [routerLink]="['/work-order', workOrder.id, 'edit']">
+          <fa-icon icon="pencil-alt"></fa-icon>
+        </button>
+      </div>
 
-      <button type="button" [routerLink]="['/work-order', workOrder.id, 'edit']" class="btn btn-primary">
-        <fa-icon icon="pencil-alt"></fa-icon>&nbsp;<span jhiTranslate="entity.action.edit">Editer</span>
-      </button>
+      <!-- ====================================================== -->
+      <!-- ACCORDEON -->
+      <!-- ====================================================== -->
+      <div class="cu-accordion">
+        <!-- SECTION 1 : INFORMATIONS GENERALES -->
+        <div class="cu-accordion-item" [class.open]="isPanelOpen('global')">
+          <button type="button" class="cu-accordion-header" (click)="togglePanel('global')">
+            <span class="cu-accordion-header-left">
+              <fa-icon icon="file-invoice" class="cu-accordion-icon"></fa-icon>
+              <span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.section.informationsGenerales">Informations Générales</span>
+            </span>
+            <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
+          </button>
+
+          <div class="cu-accordion-body" *ngIf="isPanelOpen('global')">
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.affaireId">Projet</label>
+                <input type="text" class="form-control cu-input" [value]="affaireLabel" readonly />
+              </div>
+
+              <div class="col-md-2 mb-3">
+                <label class="form-label">Code projet</label>
+                <input type="text" class="form-control cu-input" [value]="selectedAffaire?.identifiantUnique || '—'" readonly />
+              </div>
+
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Société exécutrice</label>
+                <input
+                  type="text"
+                  class="form-control cu-input"
+                  [value]="societeExecutriceLabel || workOrder.societeExecutrice || '—'"
+                  readonly
+                />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Type mission</label>
+                <input type="text" class="form-control cu-input" [value]="workOrder.typeMission || '—'" readonly />
+              </div>
+
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Motif</label>
+                <input type="text" class="form-control cu-input" [value]="selectedModelPhase?.nom || '—'" readonly />
+              </div>
+
+              <div class="col-md-4 mb-3">
+                <label class="form-label">OT Externe</label>
+                <input
+                  type="text"
+                  class="form-control cu-input"
+                  [value]="selectedOtExterne?.reference || (workOrder.otExterneId ? '#' + workOrder.otExterneId : '—')"
+                  readonly
+                />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Bon de commande</label>
+                <input
+                  type="text"
+                  class="form-control cu-input"
+                  [value]="selectedBonCommande?.identifiantUnique || (workOrder.bonCommandeId ? '#' + workOrder.bonCommandeId : '—')"
+                  readonly
+                />
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Sous projet</label>
+                <input type="text" class="form-control cu-input" [value]="workOrder.sousProjet || '—'" readonly />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.lieu">Lieu</label>
+                <input type="text" class="form-control cu-input" [value]="lieuLabel" readonly />
+              </div>
+
+              <div class="col-md-3 mb-3">
+                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.villeId">Ville</label>
+                <input type="text" class="form-control cu-input" [value]="villeLabel" readonly />
+              </div>
+
+              <div class="col-md-3 mb-3">
+                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.zoneId">Zone</label>
+                <input type="text" class="form-control cu-input" [value]="zoneLabel" readonly />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Véhicules</label>
+                <div class="form-control cu-input" style="min-height: 38px; height: auto">
+                  <span *ngIf="selectedVehicules.length === 0" class="text-muted">—</span>
+                  <div *ngFor="let v of selectedVehicules">{{ v.marque }} {{ v.type }} ({{ v.matricule }})</div>
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Ressources</label>
+                <div class="form-control cu-input" style="min-height: 38px; height: auto">
+                  <span *ngIf="selectedRessources.length === 0" class="text-muted">—</span>
+                  <div *ngFor="let r of selectedRessources">{{ r.nom }}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.dateHeureDebutPrev"
+                  >Date Heure Debut Prev</label
+                >
+                <input
+                  type="text"
+                  class="form-control cu-input"
+                  [value]="(workOrder.dateHeureDebutPrev | formatMediumDatetime) || '—'"
+                  readonly
+                />
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.dateHeureFinPrev"
+                  >Date Heure Fin Prev</label
+                >
+                <input
+                  type="text"
+                  class="form-control cu-input"
+                  [value]="(workOrder.dateHeureFinPrev | formatMediumDatetime) || '—'"
+                  readonly
+                />
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.dateHeureDebutReel"
+                  >Date Heure Debut Reel</label
+                >
+                <input
+                  type="text"
+                  class="form-control cu-input"
+                  [value]="(workOrder.dateHeureDebutReel | formatMediumDatetime) || '—'"
+                  readonly
+                />
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.dateHeureFinReel"
+                  >Date Heure Fin Reel</label
+                >
+                <input
+                  type="text"
+                  class="form-control cu-input"
+                  [value]="(workOrder.dateHeureFinReel | formatMediumDatetime) || '—'"
+                  readonly
+                />
+              </div>
+            </div>
+
+            <div class="row" *ngIf="workOrder.numFicheIntervention || workOrder.materielUtilise">
+              <div class="col-md-6 mb-3" *ngIf="workOrder.numFicheIntervention">
+                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.numFicheIntervention"
+                  >Num Fiche Intervention</label
+                >
+                <input type="text" class="form-control cu-input" [value]="workOrder.numFicheIntervention" readonly />
+              </div>
+
+              <div class="col-md-6 mb-3" *ngIf="workOrder.materielUtilise">
+                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.materielUtilise">Materiel Utilise</label>
+                <input type="text" class="form-control cu-input" [value]="workOrder.materielUtilise" readonly />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 2 : INFORMATIONS CLIENT -->
+        <div class="cu-accordion-item" [class.open]="isPanelOpen('client')">
+          <button type="button" class="cu-accordion-header" (click)="togglePanel('client')">
+            <span class="cu-accordion-header-left">
+              <fa-icon icon="building" class="cu-accordion-icon"></fa-icon>
+              <span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.section.informationsClient">Informations Client</span>
+            </span>
+            <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
+          </button>
+
+          <div class="cu-accordion-body" *ngIf="isPanelOpen('client')">
+            <div class="cu-client-columns">
+              <div class="cu-client-col">
+                <div class="cu-client-col-header">
+                  <div class="cu-client-col-title">Client Final</div>
+                  <button type="button" class="btn-cu-details" *ngIf="selectedClientInfo" (click)="openClientDetailsModal()">
+                    <fa-icon icon="ellipsis-h"></fa-icon>&nbsp;Voir plus
+                  </button>
+                </div>
+
+                <div class="cu-client-field">
+                  <label class="form-label fw-bold">Client</label>
+                  <input type="text" class="form-control" [value]="selectedClientInfo?.raisonSociale || '—'" readonly />
+                </div>
+              </div>
+
+              <div class="cu-client-col">
+                <div class="cu-client-col-header">
+                  <div class="cu-client-col-title">Client Demandeur</div>
+                  <button
+                    type="button"
+                    class="btn-cu-details"
+                    *ngIf="selectedClientCommandeInfo"
+                    (click)="openClientCommandeDetailsModal()"
+                  >
+                    <fa-icon icon="ellipsis-h"></fa-icon>&nbsp;Voir plus
+                  </button>
+                </div>
+
+                <div class="cu-client-field">
+                  <label class="form-label fw-bold">Client Demandeur</label>
+                  <input type="text" class="form-control" [value]="selectedClientCommandeInfo?.raisonSociale || '—'" readonly />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 3 : EQUIPES -->
+        <div class="cu-accordion-item" [class.open]="isPanelOpen('equipes')">
+          <button type="button" class="cu-accordion-header" (click)="togglePanel('equipes')">
+            <span class="cu-accordion-header-left">
+              <fa-icon icon="users" class="cu-accordion-icon"></fa-icon>
+              <span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.section.equipes">Equipes</span>
+            </span>
+            <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
+          </button>
+
+          <div class="cu-accordion-body" *ngIf="isPanelOpen('equipes')">
+            <div class="cu-equipes-grid">
+              <div class="cu-equipes-head">
+                <div>Rôle</div>
+                <div>Personne</div>
+                <div>Note mission</div>
+                <div></div>
+              </div>
+
+              <div class="cu-equipes-row">
+                <div class="cu-equipes-label">Responsable mission</div>
+                <div class="cu-equipes-value">{{ selectedResponsable?.nomPrenom || '—' }}</div>
+                <div class="cu-equipes-note-cell">{{ getMission(selectedResponsable)?.noteMission ?? '—' }}</div>
+                <div class="cu-equipes-actions"></div>
+              </div>
+
+              <div class="cu-equipes-row">
+                <div class="cu-equipes-label">Techniciens</div>
+                <div class="cu-equipes-value">
+                  <div class="cu-equipes-line" *ngFor="let t of selectedTechniciens">{{ t.nomPrenom }}</div>
+                  <span *ngIf="selectedTechniciens.length === 0">—</span>
+                </div>
+                <div class="cu-equipes-note-cell">
+                  <div class="cu-equipes-line" *ngFor="let t of selectedTechniciens">
+                    {{ getMission(t)?.noteMission ?? '—' }}
+                  </div>
+                </div>
+                <div class="cu-equipes-actions"></div>
+              </div>
+
+              <div class="cu-equipes-row">
+                <div class="cu-equipes-label">Valideur</div>
+                <div class="cu-equipes-value">{{ selectedValideur?.nomPrenom || '—' }}</div>
+                <div class="cu-equipes-note-cell"></div>
+                <div class="cu-equipes-actions"></div>
+              </div>
+
+              <div class="cu-equipes-row">
+                <div class="cu-equipes-label">Coordinateur</div>
+                <div class="cu-equipes-value">{{ selectedCoordinateur?.nomPrenom || '—' }}</div>
+                <div class="cu-equipes-note-cell"></div>
+                <div class="cu-equipes-actions"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4 : OPTIONS / PARAMETRAGE -->
+        <div class="cu-accordion-item" [class.open]="isPanelOpen('options')" *ngIf="parametresWO.length > 0 && joursPrevusDates.length > 0">
+          <button type="button" class="cu-accordion-header" (click)="togglePanel('options')">
+            <span class="cu-accordion-header-left">
+              <fa-icon icon="cogs" class="cu-accordion-icon"></fa-icon>
+              <span>Options de déplacement</span>
+            </span>
+            <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
+          </button>
+
+          <div class="cu-accordion-body" *ngIf="isPanelOpen('options')">
+            <div class="table-responsive">
+              <table class="table table-sm table-bordered align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th *ngFor="let p of parametresWO" class="text-center">{{ p.nom }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let jour of joursPrevusDates; let idx = index">
+                    <td>{{ jour.format('DD/MM/YYYY') }}</td>
+                    <td *ngFor="let p of parametresWO" class="text-center">
+                      <span *ngIf="isParametreChecked(idx, p)" class="text-success fw-bold">✓</span>
+                      <span *ngIf="!isParametreChecked(idx, p)" class="text-muted">—</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 5 : ARTICLES ASSOCIES -->
+        <div class="cu-accordion-item" [class.open]="isPanelOpen('articlesAssocies')">
+          <button type="button" class="cu-accordion-header" (click)="togglePanel('articlesAssocies')">
+            <span class="cu-accordion-header-left">
+              <fa-icon icon="cubes" class="cu-accordion-icon"></fa-icon>
+              <span>Articles Associés ({{ chosenArticles.length }})</span>
+            </span>
+            <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
+          </button>
+
+          <div class="cu-accordion-body" *ngIf="isPanelOpen('articlesAssocies')">
+            <div *ngIf="chosenArticles.length === 0" class="text-muted py-2">Aucun article associé.</div>
+
+            <div class="table-responsive" *ngIf="chosenArticles.length > 0">
+              <table class="table table-sm align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Désignation</th>
+                    <th class="text-end">Qté commandée</th>
+                    <th class="text-end">Qté effectuée</th>
+                    <th class="text-end" *jhiHasAnyAuthority="'ROLE_CAN_SEE_PRICE'">Prix unit. HT</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let sel of chosenArticles">
+                    <td>{{ sel.article.code || '—' }}</td>
+                    <td>{{ sel.article.designation || '—' }}</td>
+                    <td class="text-end">{{ sel.qte }}</td>
+                    <td class="text-end">{{ sel.qteEffectuee }}</td>
+                    <td class="text-end" *jhiHasAnyAuthority="'ROLE_CAN_SEE_PRICE'">
+                      {{
+                        sel.article.prixUnitHT !== null && sel.article.prixUnitHT !== undefined
+                          ? (sel.article.prixUnitHT | number: '1.2-3')
+                          : '—'
+                      }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 6 : REMARQUE -->
+        <div class="cu-accordion-item" [class.open]="isPanelOpen('remarque')">
+          <button type="button" class="cu-accordion-header" (click)="togglePanel('remarque')">
+            <span class="cu-accordion-header-left">
+              <fa-icon icon="comment-alt" class="cu-accordion-icon"></fa-icon>
+              <span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.remarque">Remarque</span>
+            </span>
+            <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
+          </button>
+
+          <div class="cu-accordion-body" *ngIf="isPanelOpen('remarque')">
+            <textarea
+              class="form-control cu-input"
+              rows="3"
+              [value]="workOrder.remarque || ''"
+              placeholder="Aucune remarque"
+              readonly
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- SECTION 7 : PIECES JOINTES -->
+        <div class="cu-accordion-item" [class.open]="isPanelOpen('piecesJointes')">
+          <button type="button" class="cu-accordion-header" (click)="togglePanel('piecesJointes')">
+            <span class="cu-accordion-header-left">
+              <fa-icon icon="paperclip" class="cu-accordion-icon"></fa-icon>
+              <span>Pièces Jointes ({{ pieceJointes.length }})</span>
+            </span>
+            <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
+          </button>
+
+          <div class="cu-accordion-body" *ngIf="isPanelOpen('piecesJointes')">
+            <div *ngIf="loadingPieceJointes" class="text-muted py-2">Chargement des pièces jointes...</div>
+            <div *ngIf="!loadingPieceJointes && pieceJointes.length === 0" class="text-muted py-2">Aucune pièce jointe.</div>
+
+            <div class="cu-pj-list" *ngIf="pieceJointes.length > 0">
+              <div class="cu-pj-item" *ngFor="let pj of pieceJointes">
+                <div class="cu-pj-info" (click)="togglePjPreview(pj)" style="cursor: pointer">
+                  <fa-icon icon="file" class="cu-pj-icon"></fa-icon>
+                  <span class="cu-pj-name">{{ pj.nomFichier }}.{{ pj.type }}</span>
+                </div>
+
+                <div class="cu-pj-actions">
+                  <button type="button" class="btn-cu-pj-action" title="Aperçu" (click)="togglePjPreview(pj)">
+                    <fa-icon icon="eye"></fa-icon>
+                  </button>
+                  <button type="button" class="btn-cu-pj-action" title="Télécharger" (click)="downloadPieceJointe(pj)">
+                    <fa-icon icon="download"></fa-icon>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div *ngIf="selectedPjForPreview" class="cu-pj-preview mt-3">
+              <div class="cu-pj-preview-header">
+                <span>Aperçu : {{ selectedPjForPreview.nomFichier }}.{{ selectedPjForPreview.type }}</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="closePjPreview()">Fermer</button>
+              </div>
+              <div class="cu-pj-preview-body">
+                <img
+                  *ngIf="isImagePj(selectedPjForPreview)"
+                  [src]="getPieceJointeFileUrl(selectedPjForPreview.id)"
+                  alt="Aperçu"
+                  class="img-fluid"
+                />
+                <iframe
+                  *ngIf="isPdfPj(selectedPjForPreview)"
+                  [src]="getSafePjUrl(selectedPjForPreview.id)"
+                  width="100%"
+                  height="500px"
+                  style="border: none"
+                ></iframe>
+                <div *ngIf="!isImagePj(selectedPjForPreview) && !isPdfPj(selectedPjForPreview)" class="text-muted p-3">
+                  Aperçu non disponible pour ce format. Utilisez le bouton Télécharger.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================================================== -->
+      <!-- BOUTONS BAS DE PAGE -->
+      <!-- ====================================================== -->
+      <div class="cu-bottom-actions">
+        <button type="button" class="btn-cu-cancel" (click)="previousState()">
+          <fa-icon icon="arrow-left"></fa-icon>&nbsp;<span jhiTranslate="entity.action.back">Retour</span>
+        </button>
+
+        <button *ngIf="canWrite" type="button" [routerLink]="['/work-order', workOrder.id, 'edit']" class="btn btn-primary">
+          <fa-icon icon="pencil-alt"></fa-icon>&nbsp;<span jhiTranslate="entity.action.edit">Editer</span>
+        </button>
+      </div>
     </div>
   </div>
 </div>
+
+<!-- MODALS DETAILS CLIENT (lecture seule) -->
+<ng-template #clientDetailsModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Détails Client Final</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body" *ngIf="selectedClientInfo">
+    <div class="row g-3">
+      <div class="col-md-6"><strong>Raison sociale :</strong> {{ selectedClientInfo.raisonSociale || '—' }}</div>
+      <div class="col-md-6"><strong>Matricule fiscal :</strong> {{ selectedClientInfo.matriculeFiscale || '—' }}</div>
+      <div class="col-md-6"><strong>Email :</strong> {{ selectedClientInfo.email || '—' }}</div>
+      <div class="col-md-6"><strong>Téléphone :</strong> {{ selectedClientInfo.telephone || '—' }}</div>
+      <div class="col-12"><strong>Adresse :</strong> {{ selectedClientInfo.adresse || '—' }}</div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="modal.close()">Fermer</button>
+  </div>
+</ng-template>
+
+<ng-template #clientCommandeDetailsModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Détails Client Demandeur</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body" *ngIf="selectedClientCommandeInfo">
+    <div class="row g-3">
+      <div class="col-md-6"><strong>Raison sociale :</strong> {{ selectedClientCommandeInfo.raisonSociale || '—' }}</div>
+      <div class="col-md-6"><strong>Matricule fiscal :</strong> {{ selectedClientCommandeInfo.matriculeFiscale || '—' }}</div>
+      <div class="col-md-6"><strong>Email :</strong> {{ selectedClientCommandeInfo.email || '—' }}</div>
+      <div class="col-md-6"><strong>Téléphone :</strong> {{ selectedClientCommandeInfo.telephone || '—' }}</div>
+      <div class="col-12"><strong>Adresse :</strong> {{ selectedClientCommandeInfo.adresse || '—' }}</div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="modal.close()">Fermer</button>
+  </div>
+</ng-template>

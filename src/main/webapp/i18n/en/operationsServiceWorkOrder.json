@@ -25,6 +25,8 @@
       "clientId": "Client Id",
       "affaireId": "Project",
       "lieu": "Location",
+      "villeId": "City",
+      "zoneId": "Zone",
       "demandeurContactId": "Demandeur Contact Id",
       "vehiculeId": "Vehicule Id",
       "otExterneId": "Ot Externe Id",

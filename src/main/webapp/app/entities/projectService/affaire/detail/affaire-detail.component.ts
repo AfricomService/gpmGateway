@@ -1,12 +1,14 @@
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { IAffaire } from '../affaire.model';
 import { IAffaireArticle } from 'app/entities/projectService/affaire-article/affaire-article.model';
 import { AffaireArticleService } from 'app/entities/projectService/affaire-article/service/affaire-article.service';
 import { IMatriceFacturation } from 'app/entities/projectService/matrice-facturation/matrice-facturation.model';
 import { MatriceFacturationService } from 'app/entities/projectService/matrice-facturation/service/matrice-facturation.service';
-import { Router } from '@angular/router';
+import { SocieteService } from 'app/entities/projectService/societe/service/societe.service';
+import { ClientService } from 'app/entities/projectService/client/service/client.service';
+import { BonCommandeService } from 'app/entities/financeService/bon-commande/service/bon-commande.service';
 
 @Component({
   selector: 'jhi-affaire-detail',
@@ -17,14 +19,23 @@ export class AffaireDetailComponent implements OnInit {
   affaire: IAffaire | null = null;
   articles: IAffaireArticle[] = [];
   matrice: IMatriceFacturation[] = [];
-  documents: any[] = [];
+  societeName = '';
+  clientDemandeurName = '';
+  responsableName = '';
 
   constructor(
     protected activatedRoute: ActivatedRoute,
     protected affaireArticleService: AffaireArticleService,
     protected matriceFacturationService: MatriceFacturationService,
+    protected societeService: SocieteService,
+    protected clientService: ClientService,
+    protected bonCommandeService: BonCommandeService,
     protected router: Router
   ) {}
+
+  get canWrite(): boolean {
+    return this.affaire?.canWrite ?? false;
+  }
 
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ affaire }) => {
@@ -33,9 +44,25 @@ export class AffaireDetailComponent implements OnInit {
         this.loadArticles(affaire.id);
         this.loadMatrice(affaire.id);
       }
+      if (affaire?.societeId) {
+        this.societeService.find(affaire.societeId).subscribe({
+          next: res => (this.societeName = res.body?.raisonSociale ?? ''),
+        });
+      }
+      if (affaire?.clientCommande) {
+        this.clientService.find(affaire.clientCommande).subscribe({
+          next: res => (this.clientDemandeurName = res.body?.raisonSociale ?? ''),
+        });
+      }
+      if (affaire?.responsableProjetId) {
+        const respId = Number(affaire.responsableProjetId);
+        if (!Number.isNaN(respId)) {
+          this.bonCommandeService.findResponsableById(respId).subscribe({
+            next: res => (this.responsableName = res.body?.nomPrenom ?? ''),
+          });
+        }
+      }
     });
-
-    this.documents = [{ name: 'etude_faisabilite.pdf' }, { name: 'cahier_charges.pdf' }, { name: 'bon_commande.pdf' }];
   }
 
   loadArticles(affaireId: number): void {

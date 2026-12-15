@@ -277,6 +277,11 @@ export class AffaireUpdateComponent implements OnInit {
     this.activatedRoute.data.subscribe(({ affaire }) => {
       this.affaire = affaire ?? null;
 
+      if (affaire?.id !== null && affaire?.id !== undefined && !affaire.canWrite) {
+        void this.router.navigate(['/affaire', affaire.id, 'view'], { replaceUrl: true });
+        return;
+      }
+
       if (affaire) {
         // Existing affaire: updateForm handles isEditMode = !affaire.id (false)
         if (this.affaire?.societeId) {

@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { Authority } from 'app/config/authority.constants';
 import { UserRouteAccessService } from 'app/core/auth/user-route-access.service';
 import { DevisComponent } from '../list/devis.component';
 import { DevisDetailComponent } from '../detail/devis-detail.component';
@@ -28,6 +29,9 @@ const devisRoute: Routes = [
   {
     path: 'new',
     component: DevisUpdateComponent,
+    data: {
+      authorities: [Authority.ADMIN, Authority.CAN_CREATE_DEVIS],
+    },
     resolve: {
       devis: DevisRoutingResolveService,
     },

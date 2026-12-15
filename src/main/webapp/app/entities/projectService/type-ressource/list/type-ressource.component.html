@@ -15,6 +15,7 @@
         </button>
 
         <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_Ressources']"
           id="jh-create-entity"
           data-cy="entityCreateButton"
           class="btn-rl-create create-type-ressource"

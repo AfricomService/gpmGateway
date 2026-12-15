@@ -2,9 +2,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpResponse } from '@angular/common/http';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { FormBuilder } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { of, Subject, from } from 'rxjs';
+
+import { AccountService } from 'app/core/auth/account.service';
 
 import { OtExterneFormService } from './ot-externe-form.service';
 import { OtExterneService } from '../service/ot-externe.service';
@@ -31,6 +33,13 @@ describe('OtExterne Management Update Component', () => {
             params: from([{}]),
           },
         },
+        {
+          provide: AccountService,
+          useValue: {
+            hasAnyAuthority: jest.fn(() => false),
+            identity: jest.fn(() => of(null)),
+          },
+        },
       ],
     })
       .overrideTemplate(OtExterneUpdateComponent, '')
@@ -46,12 +55,23 @@ describe('OtExterne Management Update Component', () => {
 
   describe('ngOnInit', () => {
     it('Should update editForm', () => {
-      const otExterne: IOtExterne = { id: 456 };
+      const otExterne: IOtExterne = { id: 456, canWrite: true };
 
       activatedRoute.data = of({ otExterne });
       comp.ngOnInit();
 
       expect(comp.otExterne).toEqual(otExterne);
+    });
+
+    it('Should redirect to view when user only has READ access (canWrite is false)', () => {
+      const router = TestBed.inject(Router);
+      const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+      const otExterne: IOtExterne = { id: 456, canRead: true, canWrite: false };
+
+      activatedRoute.data = of({ otExterne });
+      comp.ngOnInit();
+
+      expect(navigateSpy).toHaveBeenCalledWith(['/ot-externe', 456, 'view'], { replaceUrl: true });
     });
   });
 
@@ -59,7 +79,7 @@ describe('OtExterne Management Update Component', () => {
     it('Should call update service on save for existing entity', () => {
       // GIVEN
       const saveSubject = new Subject<HttpResponse<IOtExterne>>();
-      const otExterne = { id: 123 };
+      const otExterne = { id: 123, canWrite: true };
       jest.spyOn(otExterneFormService, 'getOtExterne').mockReturnValue(otExterne);
       jest.spyOn(otExterneService, 'update').mockReturnValue(saveSubject);
       jest.spyOn(comp, 'previousState');
@@ -105,7 +125,7 @@ describe('OtExterne Management Update Component', () => {
     it('Should set isSaving to false on error', () => {
       // GIVEN
       const saveSubject = new Subject<HttpResponse<IOtExterne>>();
-      const otExterne = { id: 123 };
+      const otExterne = { id: 123, canWrite: true };
       jest.spyOn(otExterneService, 'update').mockReturnValue(saveSubject);
       jest.spyOn(comp, 'previousState');
       activatedRoute.data = of({ otExterne });

@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { Authority } from 'app/config/authority.constants';
 import { UserRouteAccessService } from 'app/core/auth/user-route-access.service';
 import { NoteFraisComponent } from '../list/note-frais.component';
 import { NoteFraisDetailComponent } from '../detail/note-frais-detail.component';
@@ -28,6 +29,9 @@ const noteFraisRoute: Routes = [
   {
     path: 'new',
     component: NoteFraisUpdateComponent,
+    data: {
+      authorities: [Authority.ADMIN, Authority.CAN_CREATE_NOTES_FRAIS],
+    },
     resolve: {
       noteFrais: NoteFraisRoutingResolveService,
     },

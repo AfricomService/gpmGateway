@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { Authority } from 'app/config/authority.constants';
 import { UserRouteAccessService } from 'app/core/auth/user-route-access.service';
 import { VilleComponent } from '../list/ville.component';
 import { VilleDetailComponent } from '../detail/ville-detail.component';
@@ -28,6 +29,9 @@ const villeRoute: Routes = [
   {
     path: 'new',
     component: VilleUpdateComponent,
+    data: {
+      authorities: [Authority.ADMIN, Authority.CAN_CREATE_RESSOURCES],
+    },
     resolve: {
       ville: VilleRoutingResolveService,
     },

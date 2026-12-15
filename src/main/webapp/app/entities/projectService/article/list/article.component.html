@@ -9,7 +9,13 @@
         <button (click)="refresh()" [disabled]="isLoading" class="btn-article-refresh" title="Actualiser" type="button">
           <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
         </button>
-        <button [routerLink]="['/article/new']" class="btn-article-new" data-cy="entityCreateButton" id="jh-create-entity">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_Ressources']"
+          [routerLink]="['/article/new']"
+          class="btn-article-new"
+          data-cy="entityCreateButton"
+          id="jh-create-entity"
+        >
           <fa-icon icon="plus"></fa-icon>
           <span>Nouvel article</span>
         </button>

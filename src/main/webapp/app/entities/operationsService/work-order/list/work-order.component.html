@@ -130,7 +130,11 @@
 
     <!-- Vue grille (cartes) -->
     <div class="missions-grid" *ngIf="workOrders && workOrders.length > 0 && viewMode === 'grid'">
-      <div class="mission-card" *ngFor="let workOrder of workOrders; trackBy: trackId" [routerLink]="['/work-order', workOrder.id, 'edit']">
+      <div
+        class="mission-card"
+        *ngFor="let workOrder of workOrders; trackBy: trackId"
+        [routerLink]="['/work-order', workOrder.id, workOrder.canWrite ? 'edit' : 'view']"
+      >
         <div class="mission-card-header">
           <span class="mission-ref">{{ missionReference(workOrder) }}</span>
           <span
@@ -184,7 +188,7 @@
           <tr
             *ngFor="let workOrder of workOrders; trackBy: trackId"
             data-cy="entityTable"
-            [routerLink]="['/work-order', workOrder.id, 'edit']"
+            [routerLink]="['/work-order', workOrder.id, workOrder.canWrite ? 'edit' : 'view']"
           >
             <td>
               <span class="mission-ref">{{ missionReference(workOrder) }}</span>
