@@ -127,7 +127,7 @@
           <span class="stat-label">Terminé</span>
           <span class="stat-value">{{ finCount }}</span>
         </div>
-        <div class="stat-icon stat-icon-neutral">
+        <div class="stat-icon stat-icon-success">
           <fa-icon icon="check-circle"></fa-icon>
         </div>
       </div>
@@ -138,7 +138,7 @@
       <h2 id="page-heading" data-cy="OtExterneHeading">OT Externes</h2>
 
       <div class="header-actions">
-        <button class="btn btn-outline-refresh" (click)="load()" [disabled]="isLoading">
+        <button type="button" class="btn-ot-refresh" (click)="load()" [disabled]="isLoading" title="Actualiser la liste">
           <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
           <span jhiTranslate="gpmGatewayApp.financeServiceOtExterne.home.refreshListLabel">Actualiser la liste</span>
         </button>
@@ -146,7 +146,7 @@
         <button
           id="jh-create-entity"
           data-cy="entityCreateButton"
-          class="btn btn-primary-orange jh-create-entity create-ot-externe"
+          class="btn-ot-create jh-create-entity create-ot-externe"
           [routerLink]="['/ot-externe/new']"
         >
           <fa-icon icon="plus"></fa-icon>
@@ -162,14 +162,15 @@
     <div class="search-bar">
       <fa-icon icon="search" class="search-icon"></fa-icon>
       <input type="text" class="search-input" placeholder="Rechercher..." [ngModel]="searchTerm" (ngModelChange)="onSearchChange($event)" />
-      <button *ngIf="searchTerm" class="search-clear" (click)="clearSearch()" type="button">
+      <button *ngIf="searchTerm" class="search-clear" (click)="clearSearch()" type="button" title="Effacer">
         <fa-icon icon="times"></fa-icon>
       </button>
       <span class="search-results-count">{{ filteredOtExternes.length }} résultat{{ filteredOtExternes.length > 1 ? 's' : '' }}</span>
     </div>
 
     <!-- ===== Aucun résultat ===== -->
-    <div class="alert alert-warning" id="no-result" *ngIf="filteredOtExternes.length === 0">
+    <div class="ot-empty" id="no-result" *ngIf="filteredOtExternes.length === 0">
+      <fa-icon icon="clipboard" class="ot-empty-icon"></fa-icon>
       <span jhiTranslate="gpmGatewayApp.financeServiceOtExterne.home.notFound">Aucun Ot Externe trouvé</span>
     </div>
 
@@ -179,76 +180,61 @@
         <thead>
           <tr jhiSort [(predicate)]="predicate" [(ascending)]="ascending" (sortChange)="navigateToWithComponentValues()">
             <th scope="col" jhiSortBy="reference">
-              <div class="d-flex">
+              <div class="d-flex align-items-center">
                 <span jhiTranslate="gpmGatewayApp.financeServiceOtExterne.reference">Référence</span>
-                <fa-icon class="p-1" icon="sort"></fa-icon>
+                <fa-icon class="ot-sort-icon" icon="sort"></fa-icon>
               </div>
             </th>
             <th scope="col" jhiSortBy="clientId">
-              <div class="d-flex">
+              <div class="d-flex align-items-center">
                 <span jhiTranslate="gpmGatewayApp.financeServiceOtExterne.clientId">Client</span>
-                <fa-icon class="p-1" icon="sort"></fa-icon>
+                <fa-icon class="ot-sort-icon" icon="sort"></fa-icon>
               </div>
             </th>
             <th scope="col" jhiSortBy="affaireId">
-              <div class="d-flex">
+              <div class="d-flex align-items-center">
                 <span jhiTranslate="gpmGatewayApp.financeServiceOtExterne.affaireId">Affaire</span>
-                <fa-icon class="p-1" icon="sort"></fa-icon>
+                <fa-icon class="ot-sort-icon" icon="sort"></fa-icon>
               </div>
             </th>
             <th scope="col" jhiSortBy="statut">
-              <div class="d-flex">
+              <div class="d-flex align-items-center">
                 <span jhiTranslate="gpmGatewayApp.financeServiceOtExterne.statut">Statut</span>
-                <fa-icon class="p-1" icon="sort"></fa-icon>
+                <fa-icon class="ot-sort-icon" icon="sort"></fa-icon>
               </div>
             </th>
             <th scope="col" class="col-actions"></th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let otExterne of filteredOtExternes; trackBy: trackId" data-cy="entityTable">
-            <td class="cell-reference">
-              <a [routerLink]="['/ot-externe', otExterne.id, otExterne.canWrite ? 'edit' : 'view']">{{ otExterne.reference }}</a>
+          <tr
+            *ngFor="let otExterne of filteredOtExternes; trackBy: trackId"
+            data-cy="entityTable"
+            class="ot-row-clickable"
+            (dblclick)="onRowDoubleClick(otExterne)"
+          >
+            <td class="cell-reference" data-label="Référence">
+              <span>{{ otExterne.reference }}</span>
             </td>
-            <td>{{ getClientName(otExterne.clientId) }}</td>
-            <td>{{ getAffaireName(otExterne.affaireId) }}</td>
-            <td>
+            <td data-label="Client">{{ getClientName(otExterne.clientId) }}</td>
+            <td data-label="Affaire">{{ getAffaireName(otExterne.affaireId) }}</td>
+            <td data-label="Statut">
               <span class="badge-statut" [ngClass]="getStatutClass(otExterne.statut)">
                 {{ 'gpmGatewayApp.StatutOtExterne.' + otExterne.statut | translate }}
               </span>
             </td>
-            <td class="text-end">
-              <div class="btn-group">
+            <td class="text-end" data-label="Actions">
+              <div class="ot-actions" *ngIf="otExterne.canWrite">
                 <button
-                  type="submit"
-                  [routerLink]="['/ot-externe', otExterne.id, 'view']"
-                  class="btn btn-icon btn-view"
-                  data-cy="entityDetailsButton"
-                >
-                  <fa-icon icon="eye"></fa-icon>
-                  <span class="d-none d-md-inline" jhiTranslate="entity.action.view">Voir</span>
-                </button>
-
-                <button
-                  *ngIf="otExterne.canWrite"
-                  type="submit"
-                  [routerLink]="['/ot-externe', otExterne.id, 'edit']"
-                  class="btn btn-icon btn-edit"
-                  data-cy="entityEditButton"
-                >
-                  <fa-icon icon="pencil-alt"></fa-icon>
-                  <span class="d-none d-md-inline" jhiTranslate="entity.action.edit">Editer</span>
-                </button>
-
-                <button
-                  *ngIf="otExterne.canWrite"
-                  type="submit"
-                  (click)="delete(otExterne)"
-                  class="btn btn-icon btn-delete"
+                  type="button"
+                  (click)="delete(otExterne); $event.stopPropagation()"
+                  (dblclick)="$event.stopPropagation()"
+                  class="btn-ot-icon btn-ot-delete"
                   data-cy="entityDeleteButton"
+                  title="Supprimer"
+                  aria-label="Supprimer"
                 >
-                  <fa-icon icon="times"></fa-icon>
-                  <span class="d-none d-md-inline" jhiTranslate="entity.action.delete">Supprimer</span>
+                  <fa-icon icon="trash-alt"></fa-icon>
                 </button>
               </div>
             </td>
@@ -257,12 +243,12 @@
       </table>
     </div>
 
-    <div *ngIf="filteredOtExternes.length > 0">
-      <div class="d-flex justify-content-center">
+    <div class="ot-footer" *ngIf="filteredOtExternes.length > 0">
+      <div class="ot-footer-count">
         <jhi-item-count [params]="{ page: page, totalItems: totalItems, itemsPerPage: itemsPerPage }"></jhi-item-count>
       </div>
 
-      <div class="d-flex justify-content-center">
+      <div class="ot-footer-pagination">
         <ngb-pagination
           [collectionSize]="totalItems"
           [page]="page"

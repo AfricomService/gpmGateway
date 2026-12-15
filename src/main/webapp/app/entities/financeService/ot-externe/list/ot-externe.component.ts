@@ -19,7 +19,6 @@ import {
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 import { IOtExterne } from '../ot-externe.model';
-import { IClient } from 'app/entities/projectService/client/client.model';
 import { ClientService } from 'app/entities/projectService/client/service/client.service';
 import { AffaireService } from 'app/entities/projectService/affaire/service/affaire.service';
 
@@ -44,12 +43,6 @@ interface OtExterneNavItem {
   route?: string;
   icon: IconProp;
   children?: OtExterneNavChildItem[];
-}
-
-interface StatutFilterOption {
-  label: string;
-  value: string | null;
-  icon: IconProp;
 }
 
 @Component({
@@ -157,6 +150,12 @@ export class OtExterneComponent implements OnInit, OnDestroy {
     }
 
     this.expandedGroup = this.expandedGroup === item.label ? null : item.label;
+  }
+
+  /** Double-clic sur une ligne : ouvre l'écran d'édition (ou de consultation si pas de droit d'écriture). */
+  onRowDoubleClick(otExterne: IOtExterne): void {
+    // Pour forcer toujours l'édition : this.router.navigate(['/ot-externe', otExterne.id, 'edit']);
+    this.router.navigate(['/ot-externe', otExterne.id, otExterne.canWrite ? 'edit' : 'view']);
   }
 
   delete(otExterne: IOtExterne): void {
@@ -273,7 +272,7 @@ export class OtExterneComponent implements OnInit, OnDestroy {
     return this.statutCounts[value] ?? 0;
   }
 
-  // ---- Recherche + filtre statut combinés (sur la page courante) ----
+  // ---- Recherche ----
   onSearchChange(term: string): void {
     this.searchTerm = term;
     this.search$.next(term);
