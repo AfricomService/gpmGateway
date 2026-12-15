@@ -15,4 +15,5 @@ export enum Authority {
   CAN_CREATE_NOTES_FRAIS = 'ROLE_Can_Create_NotesFrais',
   CAN_CREATE_OT = 'ROLE_Can_Create_OT',
   CAN_CREATE_RESSOURCES = 'ROLE_Can_Create_Ressources',
+  CLIENT = 'ROLE_CLIENT',
 }

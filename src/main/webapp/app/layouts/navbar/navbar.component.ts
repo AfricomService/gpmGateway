@@ -3,7 +3,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { TranslateService } from '@ngx-translate/core';
 import { SessionStorageService } from 'ngx-webstorage';
-
+import { Authority } from 'app/config/authority.constants';
 import { VERSION } from 'app/app.constants';
 import { LANGUAGES } from 'app/config/language.constants';
 import { Account } from 'app/core/auth/account.model';
@@ -66,6 +66,12 @@ export class NavbarComponent implements OnInit {
   get displayName(): string {
     const fullName = [this.account?.firstName, this.account?.lastName].filter(Boolean).join(' ').trim();
     return fullName || this.account?.login || '';
+  }
+
+  /** Vrai si l'utilisateur a le rôle CLIENT et n'est pas admin */
+  get isClientOnly(): boolean {
+    const authorities = this.account?.authorities ?? [];
+    return authorities.includes(Authority.CLIENT) && !authorities.includes(Authority.ADMIN);
   }
 
   changeLanguage(languageKey: string): void {

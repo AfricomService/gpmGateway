@@ -57,7 +57,7 @@
         </li>
 
         <!-- Facturation (dropdown) -->
-        <li ngbDropdown class="nav-item dropdown pointer" display="dynamic" routerLinkActive="active">
+        <li *ngIf="!isClientOnly" ngbDropdown class="nav-item dropdown pointer" display="dynamic" routerLinkActive="active">
           <a class="nav-link dropdown-toggle" ngbDropdownToggle href="javascript:void(0);" id="facturation-menu">
             <fa-icon icon="file-invoice-dollar"></fa-icon>
             <span class="nav-label">Facturation</span>
@@ -86,7 +86,7 @@
         </li>
 
         <!-- Rapport -->
-        <li class="nav-item">
+        <li class="nav-item" *ngIf="!isClientOnly">
           <a class="nav-link" href="javascript:void(0);" (click)="collapseNavbar()">
             <fa-icon icon="chart-bar"></fa-icon>
             <span class="nav-label">Rapport</span>
@@ -94,7 +94,7 @@
         </li>
 
         <!-- Nouveau -->
-        <li class="nav-item">
+        <li class="nav-item" *ngIf="!isClientOnly">
           <button type="button" class="nav-link btn-new-entity nav-icon-only" (click)="openNewEntityModal(newEntityModal)" title="Nouveau">
             <fa-icon icon="plus"></fa-icon>
             <span class="nav-label">Nouveau</span>
@@ -105,7 +105,7 @@
       <!-- Right Section: Actions & User Profile -->
       <ul class="navbar-nav navbar-right align-items-center">
         <!-- Administration (dropdown, icône seule) -->
-        <li ngbDropdown class="nav-item dropdown pointer" display="dynamic" routerLinkActive="active">
+        <li *ngIf="!isClientOnly" ngbDropdown class="nav-item dropdown pointer" display="dynamic" routerLinkActive="active">
           <a
             class="nav-link"
             ngbDropdownToggle
