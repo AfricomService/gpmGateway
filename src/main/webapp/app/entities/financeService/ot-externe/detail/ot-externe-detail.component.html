@@ -9,6 +9,10 @@
       <!-- ====================================================== -->
       <div class="cu-toolbar cu-toolbar-end">
         <span class="cu-badge-id" *ngIf="otExterne.reference"> {{ otExterne.reference }} </span>
+
+        <button *ngIf="canWrite" type="button" class="btn-cu-edit" title="Modifier" [routerLink]="['/ot-externe', otExterne.id, 'edit']">
+          <fa-icon icon="pencil-alt"></fa-icon>
+        </button>
       </div>
 
       <!-- ====================================================== -->
@@ -410,7 +414,7 @@
             <fa-icon icon="arrow-left"></fa-icon>&nbsp;<span jhiTranslate="entity.action.back">Retour</span>
           </button>
 
-          <button type="button" [routerLink]="['/ot-externe', otExterne.id, 'edit']" class="btn btn-primary">
+          <button *ngIf="canWrite" type="button" [routerLink]="['/ot-externe', otExterne.id, 'edit']" class="btn btn-primary">
             <fa-icon icon="pencil-alt"></fa-icon>&nbsp;<span jhiTranslate="entity.action.edit">Editer</span>
           </button>
         </div>

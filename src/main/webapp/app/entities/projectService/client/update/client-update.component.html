@@ -267,6 +267,7 @@
               </span>
               <span class="cu-accordion-header-right">
                 <button
+                  *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_CAN_Create_Affaire']"
                   type="button"
                   class="btn-cu-add"
                   [routerLink]="['/affaire/new']"
@@ -315,6 +316,7 @@
               </span>
               <span class="cu-accordion-header-right">
                 <button
+                  *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_Facture']"
                   type="button"
                   class="btn-cu-add"
                   [routerLink]="['/facture/new']"

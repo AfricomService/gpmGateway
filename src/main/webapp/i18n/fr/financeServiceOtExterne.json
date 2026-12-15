@@ -18,7 +18,7 @@
       "reference": "Reference",
       "statut": "Statut",
       "affaireId": "Projet",
-      "clientId": "Client Id",
+      "clientId": "Client",
       "lieu": "Lieu",
       "responsableId": "Responsable",
       "bonCommandeId": "Bon de commande",

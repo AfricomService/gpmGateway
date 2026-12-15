@@ -125,6 +125,10 @@ export class OtExterneDetailComponent implements OnInit, OnDestroy {
     protected stepperService: StatusStepperService
   ) {}
 
+  get canWrite(): boolean {
+    return this.otExterne?.canWrite ?? false;
+  }
+
   ngOnInit(): void {
     this.loadAllArticles();
 

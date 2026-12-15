@@ -9,7 +9,13 @@
         <button (click)="refresh()" [disabled]="isLoading" class="btn-vehicule-refresh" title="Actualiser" type="button">
           <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
         </button>
-        <button id="jh-create-entity" data-cy="entityCreateButton" class="btn-vehicule-new" [routerLink]="['/vehicule/new']">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_Ressources']"
+          id="jh-create-entity"
+          data-cy="entityCreateButton"
+          class="btn-vehicule-new"
+          [routerLink]="['/vehicule/new']"
+        >
           <fa-icon icon="plus"></fa-icon>
           <span>Nouveau véhicule</span>
         </button>

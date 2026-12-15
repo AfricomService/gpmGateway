@@ -1,5 +1,7 @@
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
+import { RouterTestingModule } from '@angular/router/testing';
 import { of } from 'rxjs';
 
 import { AffaireDetailComponent } from './affaire-detail.component';
@@ -10,11 +12,12 @@ describe('Affaire Management Detail Component', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule, RouterTestingModule],
       declarations: [AffaireDetailComponent],
       providers: [
         {
           provide: ActivatedRoute,
-          useValue: { data: of({ affaire: { id: 123 } }) },
+          useValue: { data: of({ affaire: { id: 123, canRead: true, canWrite: false } }) },
         },
       ],
     })
@@ -31,6 +34,7 @@ describe('Affaire Management Detail Component', () => {
 
       // THEN
       expect(comp.affaire).toEqual(expect.objectContaining({ id: 123 }));
+      expect(comp.canWrite).toBe(false);
     });
   });
 });

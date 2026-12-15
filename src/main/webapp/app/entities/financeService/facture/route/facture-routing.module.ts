@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { Authority } from 'app/config/authority.constants';
 import { UserRouteAccessService } from 'app/core/auth/user-route-access.service';
 import { FactureComponent } from '../list/facture.component';
 import { FactureDetailComponent } from '../detail/facture-detail.component';
@@ -28,6 +29,9 @@ const factureRoute: Routes = [
   {
     path: 'new',
     component: FactureUpdateComponent,
+    data: {
+      authorities: [Authority.ADMIN, Authority.CAN_CREATE_FACTURE],
+    },
     resolve: {
       facture: FactureRoutingResolveService,
     },

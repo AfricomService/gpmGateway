@@ -1,21 +1,23 @@
-// ===== Palette (bleu app) =====
-$blue-primary: #2f6fed;
-$blue-dark: #1d4ed8;
-$blue-light: #eef4ff;
-$blue-border: #b6cdfa;
+// ===== Palette (alignée sur la page Bons de commande) =====
+$accent: #2f6fed;
+$accent-hover: #4f86f2;
+$accent-dark: #1d4ed8;
+$accent-soft: rgba(47, 111, 237, 0.12);
 
-$text-dark: #1f2937;
-$text-muted: #6b7280;
-$border-light: #e5e7eb;
-$bg-card: #ffffff;
+$text: #1a2233;
+$text-muted: #8a93a3;
+$border: #e7e9ee;
+$surface: #ffffff;
+$surface-hover: #f2f4f8;
 
-// ===== Fix chevauchement navbar =====
-// La navbar de l'app est en position fixed/sticky et masque le haut de la page.
-// :host { display:block } + margin-top garantit que ce composant démarre TOUJOURS
-// sous la navbar, quel que soit le layout parent.
+$danger: #e0524d;
+$danger-soft: rgba(224, 82, 77, 0.12);
+
 :host {
   display: block;
   margin-top: 0.5rem; // la navbar et le breadcrumb sont déjà gérés par le layout principal
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  color: $text;
 }
 
 .ot-externe-layout {
@@ -27,12 +29,13 @@ $bg-card: #ffffff;
 // ===== Sidebar =====
 .ot-sidebar {
   flex: 0 0 220px;
-  background: $bg-card;
-  border: 1px solid $border-light;
-  border-radius: 12px;
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 14px;
   padding: 8px;
   position: sticky;
   top: 70px; // hauteur de la navbar + petite marge
+  box-shadow: 0 4px 14px -10px rgba(26, 34, 51, 0.12);
   transition: flex-basis 0.2s ease;
 }
 
@@ -58,12 +61,13 @@ $bg-card: #ffffff;
   border: none;
   background: transparent;
   color: $text-muted;
-  padding: 4px;
+  padding: 4px 6px;
   border-radius: 6px;
+  transition: background 0.2s ease, color 0.2s ease;
 
   &:hover {
-    background: #f3f4f6;
-    color: $text-dark;
+    background: $surface-hover;
+    color: $text;
   }
 }
 
@@ -80,11 +84,14 @@ $bg-card: #ffffff;
   width: 100%;
   border: none;
   background: transparent;
-  padding: 7px 10px;
-  border-radius: 8px;
-  color: $text-dark;
-  font-size: 0.9rem;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: $text;
+  font-size: 0.88rem;
   text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
 
   fa-icon {
     width: 16px;
@@ -92,16 +99,16 @@ $bg-card: #ffffff;
   }
 
   &:hover {
-    background: $blue-light;
+    background: $surface-hover;
   }
 
   &.active {
-    background: $blue-light;
-    color: $blue-dark;
+    background: $accent-soft;
+    color: $accent-dark;
     font-weight: 600;
 
     fa-icon {
-      color: $blue-primary;
+      color: $accent;
     }
   }
 }
@@ -111,12 +118,64 @@ $bg-card: #ffffff;
 }
 
 .sidebar-item-count {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
+  font-weight: 600;
   color: $text-muted;
+  background: $surface-hover;
+  border-radius: 999px;
+  padding: 1px 8px;
 }
 
 .sidebar-item.active .sidebar-item-count {
-  color: $blue-dark;
+  color: $accent-dark;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.sidebar-navigation {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid $border;
+}
+
+.sidebar-nav-group,
+.sidebar-nav-link {
+  width: 100%;
+}
+
+.sidebar-chevron {
+  margin-left: auto;
+  transition: transform 0.2s ease;
+
+  &.rotated {
+    transform: rotate(180deg);
+  }
+}
+
+.sidebar-sublist {
+  margin-left: 20px;
+  padding-left: 12px;
+  border-left: 1px solid $border;
+}
+
+.sidebar-subitem {
+  display: block;
+  padding: 6px 12px;
+  color: $text-muted;
+  text-decoration: none;
+  font-size: 0.88rem;
+  border-radius: 8px;
+  transition: background 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    background: $surface-hover;
+    color: $text;
+  }
+
+  &.active {
+    color: $accent;
+    font-weight: 600;
+    background: $accent-soft;
+  }
 }
 
 // ===== Contenu principal =====
@@ -136,14 +195,21 @@ $bg-card: #ffffff;
 
 .stat-card {
   flex: 1 1 180px;
-  background: $bg-card;
-  border: 1px solid $border-light;
-  border-radius: 12px;
-  padding: 10px 14px;
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 14px;
+  padding: 12px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 4px 14px -10px rgba(26, 34, 51, 0.12);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+
+  &:hover {
+    border-color: $accent;
+    box-shadow: 0 12px 26px -16px rgba(47, 111, 237, 0.4);
+    transform: translateY(-2px);
+  }
 }
 
 .stat-info {
@@ -153,20 +219,20 @@ $bg-card: #ffffff;
 }
 
 .stat-label {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: $text-muted;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .stat-value {
-  font-size: 1.35rem;
+  font-size: 1.4rem;
   font-weight: 700;
-  color: $text-dark;
+  color: $text;
 }
 
 .stat-icon {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -175,8 +241,8 @@ $bg-card: #ffffff;
 }
 
 .stat-icon-primary {
-  background: $blue-light;
-  color: $blue-primary;
+  background: $accent-soft;
+  color: $accent;
 }
 
 .stat-icon-neutral {
@@ -190,8 +256,8 @@ $bg-card: #ffffff;
 }
 
 .stat-icon-success {
-  background: #dcfce7;
-  color: #16a34a;
+  background: rgba(47, 168, 106, 0.12);
+  color: #2fa86a;
 }
 
 // ===== En-tête =====
@@ -201,47 +267,65 @@ $bg-card: #ffffff;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 
   h2 {
     margin: 0;
     font-weight: 700;
     font-size: 1.4rem;
-    color: $text-dark;
+    color: $text;
   }
 }
 
 .header-actions {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
 }
 
-.btn-outline-refresh {
-  background: #fff;
-  border: 1px solid $border-light;
-  color: $text-dark;
-  border-radius: 8px;
-  padding: 6px 12px;
-  font-weight: 500;
+.btn-ot-refresh {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid $border;
+  background: $surface;
+  color: $text-muted;
+  font-weight: 600;
+  font-size: 0.85rem;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 
-  &:hover {
-    background: #f9fafb;
+  &:hover:not(:disabled) {
+    background: $surface-hover;
+    color: $text;
+    border-color: $accent;
+  }
+
+  &:disabled {
+    opacity: 0.6;
   }
 }
 
-.btn-primary-orange {
-  /* Nom de classe conservé (utilisé dans le HTML), couleur passée au bleu */
-  background: $blue-primary;
-  border: 1px solid $blue-primary;
-  color: #fff;
-  border-radius: 8px;
-  padding: 6px 14px;
+.btn-ot-create {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 10px;
+  border: none;
+  background: $accent;
+  color: #ffffff;
   font-weight: 600;
+  font-size: 0.85rem;
+  box-shadow: 0 6px 14px -8px rgba(47, 111, 237, 0.55);
+  transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
 
   &:hover {
-    background: $blue-dark;
-    border-color: $blue-dark;
-    color: #fff;
+    background: $accent-hover;
+    box-shadow: 0 8px 18px -8px rgba(47, 111, 237, 0.7);
+    transform: translateY(-1px);
   }
 }
 
@@ -250,29 +334,36 @@ $bg-card: #ffffff;
   position: relative;
   display: flex;
   align-items: center;
-  background: #fff;
-  border: 1px solid $border-light;
-  border-radius: 10px;
-  padding: 6px 12px;
-  margin-bottom: 10px;
+  gap: 0.5rem;
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 14px;
+  padding: 0.55rem 0.9rem;
+  margin-bottom: 12px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
 
   &:focus-within {
-    border-color: $blue-primary;
-    box-shadow: 0 0 0 3px rgba($blue-primary, 0.12);
+    border-color: $accent;
+    box-shadow: 0 0 0 3px $accent-soft;
   }
 }
 
 .search-icon {
+  flex-shrink: 0;
   color: $text-muted;
-  margin-right: 10px;
+  font-size: 0.85rem;
 }
 
 .search-input {
   flex: 1;
+  min-width: 0;
+  height: 28px;
   border: none;
+  background: transparent;
   outline: none;
-  font-size: 0.95rem;
-  color: $text-dark;
+  box-shadow: none !important;
+  font-size: 0.9rem;
+  color: $text;
 
   &::placeholder {
     color: $text-muted;
@@ -280,72 +371,120 @@ $bg-card: #ffffff;
 }
 
 .search-clear {
+  flex-shrink: 0;
   border: none;
   background: transparent;
   color: $text-muted;
-  margin-right: 10px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  padding: 0 4px;
 
   &:hover {
-    color: $text-dark;
+    color: $text;
   }
 }
 
 .search-results-count {
-  font-size: 0.85rem;
+  flex-shrink: 0;
+  font-size: 0.82rem;
   color: $text-muted;
   white-space: nowrap;
 }
 
+// ===== Empty state =====
+.ot-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.5rem 1rem;
+  background: $surface;
+  border: 1px dashed $border;
+  border-radius: 14px;
+  color: $text-muted;
+  font-weight: 500;
+}
+
+.ot-empty-icon {
+  font-size: 1.8rem;
+  opacity: 0.6;
+}
+
 // ===== Tableau =====
 .table-entities {
-  background: $bg-card;
-  border-radius: 12px;
-  border: 1px solid $border-light;
+  background: $surface;
+  border-radius: 14px;
+  border: 1px solid $border;
   overflow: hidden;
+  box-shadow: 0 4px 14px -10px rgba(26, 34, 51, 0.12);
 }
 
 .ot-externe-table {
+  width: 100%;
   margin-bottom: 0;
+  border-collapse: collapse;
 
   thead th {
-    background: #fafafa;
+    background: $surface-hover;
+    padding: 0.7rem 1.1rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
     color: $text-muted;
-    font-weight: 600;
-    font-size: 0.85rem;
-    border-bottom: 1px solid $border-light;
+    border-bottom: 1px solid $border;
     white-space: nowrap;
-    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    user-select: none;
   }
 
-  tbody td {
-    vertical-align: middle;
-    font-size: 0.92rem;
-    color: $text-dark;
-    border-bottom: 1px solid $border-light;
-    padding: 0.4rem 0.75rem;
-  }
+  tbody {
+    tr {
+      transition: background 0.15s ease;
 
-  tbody tr:last-child td {
-    border-bottom: none;
-  }
+      &:hover {
+        background: $surface-hover;
+      }
 
-  tbody tr:hover {
-    background: $blue-light;
-  }
+      &:not(:last-child) td {
+        border-bottom: 1px solid $border;
+      }
 
-  .cell-reference a {
-    color: $blue-dark;
-    font-weight: 600;
-    text-decoration: none;
+      &:last-child td {
+        border-bottom: none;
+      }
+    }
 
-    &:hover {
-      text-decoration: underline;
+    td {
+      padding: 0.65rem 1.1rem;
+      font-size: 0.88rem;
+      color: $text;
+      vertical-align: middle;
+      background: transparent;
+      border-bottom: none;
     }
   }
 
-  .col-actions {
-    width: 1%;
+  .cell-reference span {
+    color: $accent-dark;
+    font-weight: 600;
   }
+
+  .col-actions {
+    width: 60px;
+  }
+}
+
+.ot-row-clickable {
+  cursor: pointer;
+  user-select: none; // évite la sélection de texte au double-clic
+}
+
+.ot-sort-icon {
+  margin-left: 0.4rem;
+  font-size: 0.7rem;
+  color: $text-muted;
+  opacity: 0.7;
 }
 
 // ===== Badges statut =====
@@ -363,20 +502,15 @@ $bg-card: #ffffff;
   color: #1d4ed8;
 }
 
-// "En cours" reste orange : couleur de statut (avertissement), pas couleur de l'app
+// "En cours" reste orange : couleur de statut (avertissement)
 .badge-en-cours {
   background: #ffedd5;
   color: #c2410c;
 }
 
-.badge-paiement {
-  background: #ccfbf1;
-  color: #0f766e;
-}
-
 .badge-fin {
-  background: #e5e7eb;
-  color: #374151;
+  background: #dcfce7;
+  color: #15803d;
 }
 
 .badge-default {
@@ -384,103 +518,101 @@ $bg-card: #ffffff;
   color: #6b7280;
 }
 
-// ===== Boutons d'action =====
-.btn-icon {
-  border-radius: 6px;
-  font-size: 0.8rem;
-  padding: 4px 10px;
-  border: 1px solid transparent;
-
-  fa-icon {
-    margin-right: 4px;
-  }
-}
-
-// "Voir" passe en neutre : sinon il serait identique à "Editer" (bleu)
-.btn-view {
-  background: #f1f5f9;
-  color: #334155;
-  border-color: #cbd5e1;
-
-  &:hover {
-    background: #e2e8f0;
-  }
-}
-
-.btn-edit {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border-color: #bfdbfe;
-
-  &:hover {
-    background: #dbeafe;
-  }
-}
-
-.btn-delete {
-  background: #fef2f2;
-  color: #dc2626;
-  border-color: #fecaca;
-
-  &:hover {
-    background: #fee2e2;
-  }
-}
-
-.sidebar-navigation {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid #e9ecef;
-}
-
-.sidebar-nav-group,
-.sidebar-nav-link {
-  width: 100%;
-}
-
-.sidebar-nav-group {
+// ===== Actions de ligne (icône supprimer seule) =====
+.ot-actions {
   display: flex;
   align-items: center;
-  text-align: left;
+  justify-content: flex-end;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.ot-row-clickable:hover .ot-actions {
+  opacity: 1;
+}
+
+.btn-ot-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: none;
-  background: transparent;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  flex-shrink: 0;
   cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+  }
 }
 
-.sidebar-chevron {
-  margin-left: auto;
-  transition: transform 0.2s ease;
+.btn-ot-delete {
+  background: $danger-soft;
+  color: $danger;
+
+  &:hover {
+    background: $danger;
+    color: #ffffff;
+  }
 }
 
-.sidebar-chevron.rotated {
-  transform: rotate(180deg);
+// ===== Footer : count + pagination centrés =====
+.ot-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
 }
 
-.sidebar-sublist {
-  margin-left: 20px;
-  padding-left: 12px;
-  border-left: 1px solid #e9ecef;
+.ot-footer-count {
+  font-size: 0.85rem;
+  color: $text-muted;
 }
 
-.sidebar-subitem {
-  display: block;
-  padding: 6px 12px;
-  color: #6c757d;
-  text-decoration: none;
-  font-size: 0.9rem;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-}
+.ot-footer-pagination {
+  ::ng-deep .pagination {
+    gap: 0.35rem;
+    margin-bottom: 0;
+  }
 
-.sidebar-subitem:hover {
-  background-color: #f8f9fa;
-  color: #212529;
-}
+  ::ng-deep .page-item {
+    .page-link {
+      border: none;
+      border-radius: 8px;
+      background: $accent-soft;
+      color: $accent-hover;
+      font-weight: 600;
+      min-width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
 
-.sidebar-subitem.active {
-  color: $blue-primary;
-  font-weight: 600;
-  background-color: $blue-light;
+    &:not(.disabled) .page-link:hover {
+      background: $accent-hover;
+      color: #ffffff;
+    }
+
+    &.disabled .page-link {
+      background: transparent;
+      color: $border;
+      opacity: 0.6;
+    }
+
+    &.active .page-link {
+      background-color: $accent;
+      color: #ffffff;
+      box-shadow: 0 6px 14px -8px rgba(47, 111, 237, 0.55);
+    }
+  }
 }
 
 // ===== Responsive =====
@@ -493,5 +625,96 @@ $bg-card: #ffffff;
     flex: 1 1 auto;
     width: 100%;
     position: static;
+  }
+
+  .ot-externe-layout.sidebar-collapsed .ot-sidebar {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .header-actions {
+    justify-content: stretch;
+  }
+
+  .btn-ot-create,
+  .btn-ot-refresh {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .ot-footer-pagination ::ng-deep .pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+// Mobile : chaque ligne devient une carte
+@media (max-width: 576px) {
+  .table-entities {
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .ot-externe-table {
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    tr {
+      display: block;
+      background: $surface;
+      border: 1px solid $border;
+      border-radius: 12px;
+      padding: 0.5rem 0.9rem;
+      box-shadow: 0 4px 14px -10px rgba(26, 34, 51, 0.12);
+
+      &:not(:last-child) td {
+        border-bottom: 1px dashed $border;
+      }
+
+      &:last-child td {
+        border-bottom: none;
+      }
+    }
+
+    td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 0;
+      text-align: right;
+
+      &::before {
+        content: attr(data-label);
+        font-weight: 700;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: $text-muted;
+        text-align: left;
+      }
+    }
+  }
+}
+
+// Écrans tactiles : pas de survol, on affiche toujours le bouton supprimer
+@media (hover: none) {
+  .ot-actions {
+    opacity: 1;
   }
 }

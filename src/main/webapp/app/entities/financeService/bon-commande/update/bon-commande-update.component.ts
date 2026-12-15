@@ -227,6 +227,11 @@ export class BonCommandeUpdateComponent implements OnInit, OnDestroy {
     this.activatedRoute.data.subscribe(({ bonCommande }) => {
       this.bonCommande = bonCommande;
 
+      if (bonCommande?.id !== null && bonCommande?.id !== undefined && !bonCommande.canWrite) {
+        void this.router.navigate(['/bon-commande', bonCommande.id, 'view'], { replaceUrl: true });
+        return;
+      }
+
       if (bonCommande) {
         this.updateForm(bonCommande);
       }

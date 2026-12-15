@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpResponse } from '@angular/common/http';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { FormBuilder } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { of, Subject, from } from 'rxjs';
 
@@ -60,12 +60,23 @@ describe('WorkOrder Management Update Component', () => {
 
   describe('ngOnInit', () => {
     it('Should update editForm', () => {
-      const workOrder: IWorkOrder = { id: 456 };
+      const workOrder: IWorkOrder = { id: 456, canWrite: true };
 
       activatedRoute.data = of({ workOrder });
       comp.ngOnInit();
 
       expect(comp.workOrder).toEqual(workOrder);
+    });
+
+    it('Should redirect to view when user only has READ access (canWrite is false)', () => {
+      const router = TestBed.inject(Router);
+      const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+      const workOrder: IWorkOrder = { id: 456, canRead: true, canWrite: false };
+
+      activatedRoute.data = of({ workOrder });
+      comp.ngOnInit();
+
+      expect(navigateSpy).toHaveBeenCalledWith(['/work-order', 456, 'view'], { replaceUrl: true });
     });
   });
 
@@ -144,14 +155,16 @@ describe('WorkOrder Management Update Component', () => {
       expect(comp.previousState).not.toHaveBeenCalled();
     });
 
-    it('Should block save when user lacks write ACL on existing WorkOrder', () => {
+    it('Should redirect to view and block save when user lacks write ACL on existing WorkOrder', () => {
+      const router = TestBed.inject(Router);
+      const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
       const workOrder: IWorkOrder = { id: 123, statut: StatutWO.ExecutionTravaux, canRead: true, canWrite: false };
       jest.spyOn(workOrderService, 'update');
       activatedRoute.data = of({ workOrder });
       comp.ngOnInit();
 
+      expect(navigateSpy).toHaveBeenCalledWith(['/work-order', 123, 'view'], { replaceUrl: true });
       expect(comp.canWrite).toBe(false);
-      expect(comp.editForm.disabled).toBe(true);
       comp.save();
       expect(workOrderService.update).not.toHaveBeenCalled();
     });
@@ -167,6 +180,8 @@ describe('WorkOrder Management Update Component', () => {
     });
 
     it('Should expose no transitions in Facturation when canWrite is false, and FINISH + RETURN when true', () => {
+      const router = TestBed.inject(Router);
+      jest.spyOn(router, 'navigate').mockResolvedValue(true);
       const readOnlyWo: IWorkOrder = { id: 11, statut: StatutWO.Facturation, canRead: true, canWrite: false };
       activatedRoute.data = of({ workOrder: readOnlyWo });
       comp.ngOnInit();
@@ -179,13 +194,20 @@ describe('WorkOrder Management Update Component', () => {
     });
 
     it('Should expose REACTIVATE in Fin only when user holds ROLE_CAN_ACTIVATE_WO or ROLE_ADMIN', () => {
+      const router = TestBed.inject(Router);
+      const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
       const finishedWo: IWorkOrder = { id: 12, statut: StatutWO.Fin, canRead: true, canWrite: false };
       hasAnyAuthorityMock.mockReturnValue(false);
       activatedRoute.data = of({ workOrder: finishedWo });
       comp.ngOnInit();
+      expect(navigateSpy).toHaveBeenCalledWith(['/work-order', 12, 'view'], { replaceUrl: true });
       expect(comp.availableTransitions).toEqual([]);
 
+      navigateSpy.mockClear();
       hasAnyAuthorityMock.mockReturnValue(true);
+      activatedRoute.data = of({ workOrder: finishedWo });
+      comp.ngOnInit();
+      expect(navigateSpy).not.toHaveBeenCalled();
       expect(comp.availableTransitions.map(t => t.event)).toEqual(['REACTIVATE']);
       expect(accountService.hasAnyAuthority).toHaveBeenCalledWith([Authority.ADMIN, Authority.CAN_ACTIVATE_WO]);
     });

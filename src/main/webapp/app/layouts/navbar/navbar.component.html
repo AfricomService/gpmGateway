@@ -57,7 +57,7 @@
         </li>
 
         <!-- Facturation (dropdown) -->
-        <li ngbDropdown class="nav-item dropdown pointer" display="dynamic" routerLinkActive="active">
+        <li *ngIf="!isClientOnly" ngbDropdown class="nav-item dropdown pointer" display="dynamic" routerLinkActive="active">
           <a class="nav-link dropdown-toggle" ngbDropdownToggle href="javascript:void(0);" id="facturation-menu">
             <fa-icon icon="file-invoice-dollar"></fa-icon>
             <span class="nav-label">Facturation</span>
@@ -86,7 +86,7 @@
         </li>
 
         <!-- Rapport -->
-        <li class="nav-item">
+        <li class="nav-item" *ngIf="!isClientOnly">
           <a class="nav-link" href="javascript:void(0);" (click)="collapseNavbar()">
             <fa-icon icon="chart-bar"></fa-icon>
             <span class="nav-label">Rapport</span>
@@ -94,7 +94,7 @@
         </li>
 
         <!-- Nouveau -->
-        <li class="nav-item">
+        <li class="nav-item" *ngIf="!isClientOnly">
           <button type="button" class="nav-link btn-new-entity nav-icon-only" (click)="openNewEntityModal(newEntityModal)" title="Nouveau">
             <fa-icon icon="plus"></fa-icon>
             <span class="nav-label">Nouveau</span>
@@ -105,7 +105,7 @@
       <!-- Right Section: Actions & User Profile -->
       <ul class="navbar-nav navbar-right align-items-center">
         <!-- Administration (dropdown, icône seule) -->
-        <li ngbDropdown class="nav-item dropdown pointer" display="dynamic" routerLinkActive="active">
+        <li *ngIf="!isClientOnly" ngbDropdown class="nav-item dropdown pointer" display="dynamic" routerLinkActive="active">
           <a
             class="nav-link"
             ngbDropdownToggle
@@ -282,27 +282,63 @@
           <span class="entity-tile-icon"><fa-icon icon="users"></fa-icon></span>
           <span class="entity-tile-label">Client</span>
         </button>
-        <button type="button" class="entity-tile" routerLink="affaire/new" (click)="modal.close()">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_CAN_Create_Affaire']"
+          type="button"
+          class="entity-tile"
+          routerLink="affaire/new"
+          (click)="modal.close()"
+        >
           <span class="entity-tile-icon"><fa-icon icon="folder"></fa-icon></span>
           <span class="entity-tile-label">Projet</span>
         </button>
-        <button type="button" class="entity-tile" routerLink="facture/new" (click)="modal.close()">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_Facture']"
+          type="button"
+          class="entity-tile"
+          routerLink="facture/new"
+          (click)="modal.close()"
+        >
           <span class="entity-tile-icon"><fa-icon icon="file-invoice-dollar"></fa-icon></span>
           <span class="entity-tile-label">Facture</span>
         </button>
-        <button type="button" class="entity-tile" routerLink="bon-commande/new" (click)="modal.close()">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_BonCommande']"
+          type="button"
+          class="entity-tile"
+          routerLink="bon-commande/new"
+          (click)="modal.close()"
+        >
           <span class="entity-tile-icon"><fa-icon icon="file-signature"></fa-icon></span>
           <span class="entity-tile-label">Bon de Commande</span>
         </button>
-        <button type="button" class="entity-tile" routerLink="devis/new" (click)="modal.close()">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_Devis']"
+          type="button"
+          class="entity-tile"
+          routerLink="devis/new"
+          (click)="modal.close()"
+        >
           <span class="entity-tile-icon"><fa-icon icon="file-invoice"></fa-icon></span>
           <span class="entity-tile-label">Devis</span>
         </button>
-        <button type="button" class="entity-tile" routerLink="ot-externe/new" (click)="modal.close()">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_OT']"
+          type="button"
+          class="entity-tile"
+          routerLink="ot-externe/new"
+          (click)="modal.close()"
+        >
           <span class="entity-tile-icon"><fa-icon icon="file-alt"></fa-icon></span>
           <span class="entity-tile-label">OT Externe</span>
         </button>
-        <button type="button" class="entity-tile" routerLink="note-frais/new" (click)="modal.close()">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_NotesFrais']"
+          type="button"
+          class="entity-tile"
+          routerLink="note-frais/new"
+          (click)="modal.close()"
+        >
           <span class="entity-tile-icon"><fa-icon icon="receipt"></fa-icon></span>
           <span class="entity-tile-label">Note de Frais</span>
         </button>
@@ -310,7 +346,13 @@
           <span class="entity-tile-icon"><fa-icon icon="building"></fa-icon></span>
           <span class="entity-tile-label">Société</span>
         </button>
-        <button type="button" class="entity-tile" routerLink="vehicule/new" (click)="modal.close()">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_Ressources']"
+          type="button"
+          class="entity-tile"
+          routerLink="vehicule/new"
+          (click)="modal.close()"
+        >
           <span class="entity-tile-icon"><fa-icon icon="truck"></fa-icon></span>
           <span class="entity-tile-label">Véhicule</span>
         </button>
@@ -318,15 +360,33 @@
           <span class="entity-tile-icon"><fa-icon icon="users"></fa-icon></span>
           <span class="entity-tile-label">Contact</span>
         </button>
-        <button type="button" class="entity-tile" routerLink="site/new" (click)="modal.close()">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_Ressources']"
+          type="button"
+          class="entity-tile"
+          routerLink="site/new"
+          (click)="modal.close()"
+        >
           <span class="entity-tile-icon"><fa-icon icon="folder"></fa-icon></span>
           <span class="entity-tile-label">Site</span>
         </button>
-        <button type="button" class="entity-tile" routerLink="ville/new" (click)="modal.close()">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_Ressources']"
+          type="button"
+          class="entity-tile"
+          routerLink="ville/new"
+          (click)="modal.close()"
+        >
           <span class="entity-tile-icon"><fa-icon icon="flag"></fa-icon></span>
           <span class="entity-tile-label">Ville</span>
         </button>
-        <button type="button" class="entity-tile" routerLink="agence/new" (click)="modal.close()">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_Ressources']"
+          type="button"
+          class="entity-tile"
+          routerLink="agence/new"
+          (click)="modal.close()"
+        >
           <span class="entity-tile-icon"><fa-icon icon="building"></fa-icon></span>
           <span class="entity-tile-label">Agence</span>
         </button>

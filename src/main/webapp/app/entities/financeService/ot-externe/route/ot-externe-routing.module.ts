@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { Authority } from 'app/config/authority.constants';
 import { UserRouteAccessService } from 'app/core/auth/user-route-access.service';
 import { OtExterneComponent } from '../list/ot-externe.component';
 import { OtExterneDetailComponent } from '../detail/ot-externe-detail.component';
@@ -28,6 +29,9 @@ const otExterneRoute: Routes = [
   {
     path: 'new',
     component: OtExterneUpdateComponent,
+    data: {
+      authorities: [Authority.ADMIN, Authority.CAN_CREATE_OT],
+    },
     resolve: {
       otExterne: OtExterneRoutingResolveService,
     },

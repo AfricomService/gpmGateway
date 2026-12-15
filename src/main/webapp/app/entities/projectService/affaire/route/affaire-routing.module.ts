@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { Authority } from 'app/config/authority.constants';
 import { UserRouteAccessService } from 'app/core/auth/user-route-access.service';
 import { AffaireComponent } from '../list/affaire.component';
 import { AffaireDetailComponent } from '../detail/affaire-detail.component';
@@ -28,6 +29,9 @@ const affaireRoute: Routes = [
   {
     path: 'new',
     component: AffaireUpdateComponent,
+    data: {
+      authorities: [Authority.ADMIN, Authority.CAN_CREATE_AFFAIRE],
+    },
     resolve: {
       affaire: AffaireRoutingResolveService,
     },

@@ -1,39 +1,188 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import dayjs from 'dayjs/esm';
+import { forkJoin } from 'rxjs';
+import { saveAs } from 'file-saver';
 
-import { IWorkOrder } from '../work-order.model';
 import { StatutWO } from 'app/entities/enumerations/statut-wo.model';
+import { IAffaireWorkOrder } from 'app/entities/projectService/affaire/affaire.model';
+import { AffaireService } from 'app/entities/projectService/affaire/service/affaire.service';
+import { IArticle } from 'app/entities/projectService/article/article.model';
+import { ArticleService } from 'app/entities/projectService/article/service/article.service';
+import { IClient } from 'app/entities/projectService/client/client.model';
+import { ClientService } from 'app/entities/projectService/client/service/client.service';
+import { IPieceJointe } from 'app/entities/projectService/piece-jointe/piece-jointe.model';
+import { PieceJointeService } from 'app/entities/projectService/piece-jointe/service/piece-jointe.service';
+import { IRessource } from 'app/entities/projectService/ressource/ressource.model';
+import { RessourceService } from 'app/entities/projectService/ressource/service/ressource.service';
+import { ISite } from 'app/entities/projectService/site/site.model';
+import { SiteService } from 'app/entities/projectService/site/service/site.service';
+import { IContactSociete } from 'app/entities/projectService/societe/contact-societe.model';
+import { SocieteService } from 'app/entities/projectService/societe/service/societe.service';
+import { IVehicule } from 'app/entities/projectService/vehicule/vehicule.model';
+import { VehiculeService } from 'app/entities/projectService/vehicule/service/vehicule.service';
+import { IBonCommande } from 'app/entities/financeService/bon-commande/bon-commande.model';
+import { BonCommandeService } from 'app/entities/financeService/bon-commande/service/bon-commande.service';
+import { IModelPhaseOT } from 'app/entities/financeService/model-phase-ot/model-phase-ot.model';
+import { ModelPhaseOTService } from 'app/entities/financeService/model-phase-ot/service/model-phase-ot.service';
+import { IOtExterne } from 'app/entities/financeService/ot-externe/ot-externe.model';
+import { OtExterneService } from 'app/entities/financeService/ot-externe/service/ot-externe.service';
+import { IMission } from 'app/entities/operationsService/mission/mission.model';
+import { MissionService } from 'app/entities/operationsService/mission/service/mission.service';
+import { ParametrageDeplacementService } from 'app/entities/operationsService/parametrage-deplacement/service/parametrage-deplacement.service';
+import { IParametreWO } from 'app/entities/operationsService/parametre-wo/parametre-wo.model';
+import { ParametreWOService } from 'app/entities/operationsService/parametre-wo/service/parametre-wo.service';
 import { StatusStep } from 'app/shared/status-stepper/status-stepper.component';
 import { StatusStepperService } from 'app/shared/status-stepper/status-stepper.service';
+import { IWorkOrder } from '../work-order.model';
+import { IWoArticles } from '../wo-articles.model';
+import { WoArticlesService } from '../service/wo-articles.service';
+import { WorkOrderRessourceService } from '../service/work-order-ressource.service';
+import { WorkOrderTechniciensService } from '../service/work-order-techniciens.service';
+import { WorkOrderVehiculeService } from '../service/work-order-vehicule.service';
+
+type AccordionPanel = 'global' | 'client' | 'equipes' | 'options' | 'articlesAssocies' | 'remarque' | 'piecesJointes';
+
+interface WorkOrderArticleView {
+  article: IArticle;
+  qte: number;
+  qteEffectuee: number;
+}
 
 @Component({
   selector: 'jhi-work-order-detail',
   templateUrl: './work-order-detail.component.html',
+  styleUrls: ['../update/work-order-update.component.scss'],
 })
 export class WorkOrderDetailComponent implements OnInit, OnDestroy {
+  @ViewChild('clientDetailsModal') clientDetailsModal!: TemplateRef<any>;
+  @ViewChild('clientCommandeDetailsModal') clientCommandeDetailsModal!: TemplateRef<any>;
+
   workOrder: IWorkOrder | null = null;
 
-  // Cycle de vie affiché dans le stepper (ordre = ordre du workflow)
+  openPanels: Set<AccordionPanel> = new Set(['global', 'client', 'equipes', 'articlesAssocies', 'piecesJointes']);
+
   readonly statutSteps: StatusStep[] = [
     { key: StatutWO.Creation, label: 'Création' },
     { key: StatutWO.ExecutionTravaux, label: 'Exécution travaux' },
     { key: StatutWO.VerificationWO, label: 'Vérification WO' },
     { key: StatutWO.ValidationTechnique, label: 'Validation technique' },
     { key: StatutWO.ValidationRessources, label: 'Validation ressources' },
+    { key: StatutWO.Facturation, label: 'Facturation' },
     { key: StatutWO.Fin, label: 'Fin' },
   ];
 
-  get currentStatut(): string {
-    return (this.workOrder?.statut as string | null | undefined) ?? StatutWO.Creation;
+  selectedAffaire: IAffaireWorkOrder | null = null;
+  societeExecutriceLabel = '';
+  selectedClientInfo: IClient | null = null;
+  selectedClientCommandeInfo: IClient | null = null;
+  selectedSite: ISite | null = null;
+  selectedOtExterne: IOtExterne | null = null;
+  selectedModelPhase: IModelPhaseOT | null = null;
+  selectedBonCommande: IBonCommande | null = null;
+
+  selectedResponsable: IContactSociete | null = null;
+  selectedValideur: IContactSociete | null = null;
+  selectedCoordinateur: IContactSociete | null = null;
+  selectedTechniciens: IContactSociete[] = [];
+  selectedVehicules: IVehicule[] = [];
+  selectedRessources: IRessource[] = [];
+  missionsByContact: { [contactId: number]: IMission } = {};
+
+  chosenArticles: WorkOrderArticleView[] = [];
+  parametresWO: IParametreWO[] = [];
+  parametreChecks: { [key: string]: boolean } = {};
+  joursPrevusDates: dayjs.Dayjs[] = [];
+
+  pieceJointes: IPieceJointe[] = [];
+  loadingPieceJointes = false;
+  selectedPjForPreview: IPieceJointe | null = null;
+
+  constructor(
+    protected activatedRoute: ActivatedRoute,
+    protected affaireService: AffaireService,
+    protected clientService: ClientService,
+    protected siteService: SiteService,
+    protected societeService: SocieteService,
+    protected otExterneService: OtExterneService,
+    protected modelPhaseOTService: ModelPhaseOTService,
+    protected bonCommandeService: BonCommandeService,
+    protected workOrderTechniciensService: WorkOrderTechniciensService,
+    protected vehiculeService: VehiculeService,
+    protected workOrderVehiculeService: WorkOrderVehiculeService,
+    protected ressourceService: RessourceService,
+    protected workOrderRessourceService: WorkOrderRessourceService,
+    protected woArticlesService: WoArticlesService,
+    protected articleService: ArticleService,
+    protected missionService: MissionService,
+    protected parametreWOService: ParametreWOService,
+    protected parametrageDeplacementService: ParametrageDeplacementService,
+    protected pieceJointeService: PieceJointeService,
+    protected sanitizer: DomSanitizer,
+    protected modalService: NgbModal,
+    protected cdr: ChangeDetectorRef,
+    protected stepperService: StatusStepperService
+  ) {}
+
+  get canWrite(): boolean {
+    return this.workOrder?.canWrite ?? false;
   }
 
-  constructor(protected activatedRoute: ActivatedRoute, protected stepperService: StatusStepperService) {}
+  get currentStatut(): string {
+    return this.workOrder?.statut ?? StatutWO.Creation;
+  }
+
+  get badgeLabel(): string {
+    if (this.workOrder?.identifiantUnique) {
+      return this.workOrder.identifiantUnique;
+    }
+    if (this.workOrder?.numFicheIntervention) {
+      return this.workOrder.numFicheIntervention;
+    }
+    if (this.workOrder?.id) {
+      return `WO #${this.workOrder.id}`;
+    }
+    return '';
+  }
+
+  get affaireLabel(): string {
+    if (this.selectedAffaire) {
+      const num = this.selectedAffaire.numAffaire ? ` (N° ${this.selectedAffaire.numAffaire})` : '';
+      return `${this.selectedAffaire.designationAffaire ?? ''}${num}`.trim();
+    }
+    return this.workOrder?.affaireId ? `#${this.workOrder.affaireId}` : '—';
+  }
+
+  get lieuLabel(): string {
+    return this.selectedSite?.designation || this.workOrder?.lieu || '—';
+  }
+
+  get villeLabel(): string {
+    return (
+      this.selectedSite?.ville?.nom ||
+      (this.workOrder?.villeId !== null && this.workOrder?.villeId !== undefined ? String(this.workOrder.villeId) : '—')
+    );
+  }
+
+  get zoneLabel(): string {
+    return (
+      this.selectedSite?.zoneNom ||
+      (this.workOrder?.zoneId !== null && this.workOrder?.zoneId !== undefined ? String(this.workOrder.zoneId) : '—')
+    );
+  }
 
   ngOnInit(): void {
+    this.loadParametresWO();
+
     this.activatedRoute.data.subscribe(({ workOrder }) => {
-      this.workOrder = workOrder;
-      if (workOrder) {
-        this.stepperService.show(this.statutSteps, this.currentStatut);
+      this.workOrder = workOrder ?? null;
+      this.stepperService.show(this.statutSteps, this.currentStatut);
+
+      if (this.workOrder) {
+        this.computeJoursPrevusDates(this.workOrder);
+        this.loadRelatedDetails(this.workOrder);
       }
     });
   }
@@ -42,7 +191,379 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
     this.stepperService.clear();
   }
 
+  togglePanel(panel: AccordionPanel): void {
+    if (this.openPanels.has(panel)) {
+      this.openPanels.delete(panel);
+    } else {
+      this.openPanels.add(panel);
+    }
+  }
+
+  isPanelOpen(panel: AccordionPanel): boolean {
+    return this.openPanels.has(panel);
+  }
+
+  getMission(contact: IContactSociete | null | undefined): IMission | undefined {
+    return contact?.id !== null && contact?.id !== undefined ? this.missionsByContact[contact.id] : undefined;
+  }
+
+  isParametreChecked(jourIndex: number, parametre: IParametreWO): boolean {
+    const jour = this.joursPrevusDates[jourIndex];
+    const key = `${jour ? jour.format('YYYY-MM-DD') : jourIndex}_${parametre.nom}`;
+    return this.parametreChecks[key] === true;
+  }
+
+  getPieceJointeFileUrl(id: number): string {
+    return this.pieceJointeService.getFileUrl(id);
+  }
+
+  togglePjPreview(pj: IPieceJointe): void {
+    if (this.selectedPjForPreview && this.selectedPjForPreview.id === pj.id) {
+      this.selectedPjForPreview = null;
+    } else {
+      this.selectedPjForPreview = pj;
+    }
+  }
+
+  closePjPreview(): void {
+    this.selectedPjForPreview = null;
+  }
+
+  isImagePj(pj: IPieceJointe): boolean {
+    const t = (pj.type || '').toLowerCase();
+    return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(t);
+  }
+
+  isPdfPj(pj: IPieceJointe): boolean {
+    return (pj.type || '').toLowerCase() === 'pdf';
+  }
+
+  getSafePjUrl(id: number): SafeResourceUrl {
+    return this.sanitizer.bypassSecurityTrustResourceUrl(this.getPieceJointeFileUrl(id));
+  }
+
+  downloadPieceJointe(pj: IPieceJointe): void {
+    this.pieceJointeService.getFile(pj.id).subscribe({
+      next: (blob: Blob) => {
+        saveAs(blob, `${pj.nomFichier ?? 'document'}.${pj.type ?? ''}`);
+      },
+      error: err => {
+        console.error('Download failed', err);
+      },
+    });
+  }
+
+  openClientDetailsModal(): void {
+    if (!this.selectedClientInfo) {
+      return;
+    }
+    this.modalService.open(this.clientDetailsModal, { size: 'lg', centered: true });
+  }
+
+  openClientCommandeDetailsModal(): void {
+    if (!this.selectedClientCommandeInfo) {
+      return;
+    }
+    this.modalService.open(this.clientCommandeDetailsModal, { size: 'lg', centered: true });
+  }
+
   previousState(): void {
     window.history.back();
+  }
+
+  private computeJoursPrevusDates(workOrder: IWorkOrder): void {
+    if (!workOrder.dateHeureDebutPrev || !workOrder.dateHeureFinPrev) {
+      this.joursPrevusDates = [];
+      return;
+    }
+    const start = dayjs(workOrder.dateHeureDebutPrev).startOf('day');
+    const end = dayjs(workOrder.dateHeureFinPrev).startOf('day');
+    const dates: dayjs.Dayjs[] = [];
+    let cursor = start;
+    let guard = 0;
+    while ((cursor.isBefore(end) || cursor.isSame(end)) && guard < 365) {
+      dates.push(cursor);
+      cursor = cursor.add(1, 'day');
+      guard += 1;
+    }
+    this.joursPrevusDates = dates;
+  }
+
+  private loadRelatedDetails(workOrder: IWorkOrder): void {
+    if (workOrder.affaireId !== null && workOrder.affaireId !== undefined) {
+      this.affaireService.findWorkOrderView(workOrder.affaireId).subscribe({
+        next: res => {
+          this.selectedAffaire = res.body ?? null;
+          if (this.selectedAffaire?.clientCommande) {
+            this.clientService.find(this.selectedAffaire.clientCommande).subscribe({
+              next: clientRes => {
+                this.selectedClientCommandeInfo = clientRes.body ?? null;
+                this.cdr.detectChanges();
+              },
+              error: () => (this.selectedClientCommandeInfo = null),
+            });
+          }
+          this.cdr.detectChanges();
+        },
+        error: () => (this.selectedAffaire = null),
+      });
+    }
+
+    if (workOrder.societeExecutrice !== null && workOrder.societeExecutrice !== undefined) {
+      this.societeService.find(Number(workOrder.societeExecutrice)).subscribe({
+        next: res => {
+          this.societeExecutriceLabel = res.body?.raisonSociale ?? '';
+          this.cdr.detectChanges();
+        },
+        error: () => (this.societeExecutriceLabel = ''),
+      });
+    }
+
+    if (workOrder.clientId !== null && workOrder.clientId !== undefined) {
+      this.clientService.find(Number(workOrder.clientId)).subscribe({
+        next: res => {
+          this.selectedClientInfo = res.body ?? null;
+          this.cdr.detectChanges();
+        },
+        error: () => (this.selectedClientInfo = null),
+      });
+    }
+
+    if (workOrder.siteId !== null && workOrder.siteId !== undefined) {
+      this.siteService.find(workOrder.siteId).subscribe({
+        next: res => {
+          this.selectedSite = res.body ?? null;
+          this.cdr.detectChanges();
+        },
+        error: () => (this.selectedSite = null),
+      });
+    }
+
+    if (workOrder.otExterneId !== null && workOrder.otExterneId !== undefined) {
+      this.otExterneService.find(Number(workOrder.otExterneId)).subscribe({
+        next: res => {
+          this.selectedOtExterne = res.body ?? null;
+          if (this.selectedOtExterne?.modeleOtId) {
+            this.modelPhaseOTService.find(this.selectedOtExterne.modeleOtId).subscribe({
+              next: mpRes => {
+                this.selectedModelPhase = mpRes.body ?? null;
+                this.cdr.detectChanges();
+              },
+            });
+          }
+          this.cdr.detectChanges();
+        },
+        error: () => (this.selectedOtExterne = null),
+      });
+    }
+
+    if (workOrder.bonCommandeId !== null && workOrder.bonCommandeId !== undefined) {
+      this.bonCommandeService.find(Number(workOrder.bonCommandeId)).subscribe({
+        next: res => {
+          this.selectedBonCommande = res.body ?? null;
+          this.cdr.detectChanges();
+        },
+        error: () => (this.selectedBonCommande = null),
+      });
+    } else if (workOrder.otExterneId !== null && workOrder.otExterneId !== undefined) {
+      this.bonCommandeService.findByOtExterne(Number(workOrder.otExterneId)).subscribe({
+        next: res => {
+          this.selectedBonCommande = res.body ?? null;
+          this.cdr.detectChanges();
+        },
+        error: () => (this.selectedBonCommande = null),
+      });
+    }
+
+    if (workOrder.responsableId !== null && workOrder.responsableId !== undefined) {
+      this.bonCommandeService.findResponsableById(Number(workOrder.responsableId)).subscribe({
+        next: res => {
+          this.selectedResponsable = res.body ?? null;
+          this.cdr.detectChanges();
+        },
+      });
+    }
+
+    if (workOrder.valideur !== null && workOrder.valideur !== undefined) {
+      this.bonCommandeService.findResponsableById(Number(workOrder.valideur)).subscribe({
+        next: res => {
+          this.selectedValideur = res.body ?? null;
+          this.cdr.detectChanges();
+        },
+      });
+    }
+
+    if (workOrder.coordinateur !== null && workOrder.coordinateur !== undefined) {
+      this.bonCommandeService.findResponsableById(Number(workOrder.coordinateur)).subscribe({
+        next: res => {
+          this.selectedCoordinateur = res.body ?? null;
+          this.cdr.detectChanges();
+        },
+      });
+    }
+
+    if (workOrder.id !== null && workOrder.id !== undefined) {
+      this.loadTechniciens(workOrder.id);
+      this.loadVehicules(workOrder.id);
+      this.loadRessources(workOrder.id);
+      this.loadWoArticles(workOrder.id);
+      this.loadMissions(workOrder.id);
+      this.loadParametrages(workOrder.id);
+      this.loadPieceJointes(workOrder.id);
+    }
+  }
+
+  private loadTechniciens(workOrderId: number): void {
+    this.workOrderTechniciensService.findByWorkOrder(workOrderId).subscribe({
+      next: res => {
+        const contactIds = (res.body ?? []).map(l => l.contactSocieteId).filter((id): id is number => id !== null && id !== undefined);
+        if (contactIds.length === 0) {
+          this.selectedTechniciens = [];
+          return;
+        }
+        forkJoin(contactIds.map(id => this.bonCommandeService.findResponsableById(id))).subscribe({
+          next: responses => {
+            this.selectedTechniciens = responses.map(r => r.body).filter((c): c is IContactSociete => c !== null);
+            this.cdr.detectChanges();
+          },
+        });
+      },
+      error: () => (this.selectedTechniciens = []),
+    });
+  }
+
+  private loadVehicules(workOrderId: number): void {
+    this.workOrderVehiculeService.findByWorkOrder(workOrderId).subscribe({
+      next: res => {
+        const vehiculeIds = (res.body ?? []).map(l => l.vehiculeId).filter((id): id is number => id !== null && id !== undefined);
+        if (vehiculeIds.length === 0) {
+          this.selectedVehicules = [];
+          return;
+        }
+        forkJoin(vehiculeIds.map(id => this.vehiculeService.find(id))).subscribe({
+          next: responses => {
+            this.selectedVehicules = responses.map(r => r.body).filter((v): v is IVehicule => v !== null);
+            this.cdr.detectChanges();
+          },
+        });
+      },
+      error: () => (this.selectedVehicules = []),
+    });
+  }
+
+  private loadRessources(workOrderId: number): void {
+    this.workOrderRessourceService.findByWorkOrder(workOrderId).subscribe({
+      next: res => {
+        const ressourceIds = (res.body ?? []).map(l => l.ressourceId).filter((id): id is number => id !== null && id !== undefined);
+        if (ressourceIds.length === 0) {
+          this.selectedRessources = [];
+          return;
+        }
+        forkJoin(ressourceIds.map(id => this.ressourceService.find(id))).subscribe({
+          next: responses => {
+            this.selectedRessources = responses.map(r => r.body).filter((r): r is IRessource => r !== null);
+            this.cdr.detectChanges();
+          },
+        });
+      },
+      error: () => (this.selectedRessources = []),
+    });
+  }
+
+  private loadWoArticles(woId: number): void {
+    this.woArticlesService.findByWo(woId).subscribe({
+      next: res => {
+        const links = (res.body ?? []).filter(
+          (l): l is IWoArticles & { articleId: number } => l.articleId !== null && l.articleId !== undefined
+        );
+        if (links.length === 0) {
+          this.chosenArticles = [];
+          return;
+        }
+        forkJoin(links.map(l => this.articleService.find(l.articleId))).subscribe({
+          next: responses => {
+            this.chosenArticles = responses
+              .map((r, index) => {
+                const article = r.body;
+                if (!article) {
+                  return null;
+                }
+                const link = links[index];
+                if (link.prixArticle !== null && link.prixArticle !== undefined) {
+                  article.prixAchat = link.prixArticle;
+                }
+                if (link.prixArticleHT !== null && link.prixArticleHT !== undefined) {
+                  article.prixUnitHT = link.prixArticleHT;
+                }
+                return { article, qte: link.qteCommande ?? 1, qteEffectuee: link.qteEffectuee ?? 0 };
+              })
+              .filter((item): item is WorkOrderArticleView => item !== null);
+            this.cdr.detectChanges();
+          },
+        });
+      },
+      error: () => (this.chosenArticles = []),
+    });
+  }
+
+  private loadMissions(workOrderId: number): void {
+    this.missionService.findByWorkOrder(workOrderId).subscribe({
+      next: res => {
+        const map: { [contactId: number]: IMission } = {};
+        (res.body ?? []).forEach(m => {
+          if (m.contactSocieteId !== null && m.contactSocieteId !== undefined) {
+            map[m.contactSocieteId] = m;
+          }
+        });
+        this.missionsByContact = map;
+        this.cdr.detectChanges();
+      },
+      error: () => (this.missionsByContact = {}),
+    });
+  }
+
+  private loadParametresWO(): void {
+    this.parametreWOService.query({ size: 200, sort: ['id,asc'] }).subscribe({
+      next: res => {
+        this.parametresWO = res.body ?? [];
+        this.cdr.detectChanges();
+      },
+      error: () => (this.parametresWO = []),
+    });
+  }
+
+  private loadParametrages(workOrderId: number): void {
+    this.parametrageDeplacementService.findByWorkOrder(workOrderId).subscribe({
+      next: res => {
+        const checks: { [key: string]: boolean } = {};
+        (res.body ?? []).forEach(row => {
+          if (!row.date || !row.params || typeof row.params !== 'object') {
+            return;
+          }
+          const dateKey = dayjs(row.date).format('YYYY-MM-DD');
+          Object.entries(row.params).forEach(([nom, value]) => {
+            checks[`${dateKey}_${nom}`] = value === true;
+          });
+        });
+        this.parametreChecks = checks;
+        this.cdr.detectChanges();
+      },
+      error: () => (this.parametreChecks = {}),
+    });
+  }
+
+  private loadPieceJointes(workOrderId: number): void {
+    this.loadingPieceJointes = true;
+    this.pieceJointeService.findByWorkOrder(workOrderId).subscribe({
+      next: res => {
+        this.pieceJointes = res.body ?? [];
+        this.loadingPieceJointes = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.pieceJointes = [];
+        this.loadingPieceJointes = false;
+      },
+    });
   }
 }
