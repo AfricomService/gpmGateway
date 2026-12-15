@@ -144,6 +144,7 @@
         </button>
 
         <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_OT']"
           id="jh-create-entity"
           data-cy="entityCreateButton"
           class="btn-ot-create jh-create-entity create-ot-externe"

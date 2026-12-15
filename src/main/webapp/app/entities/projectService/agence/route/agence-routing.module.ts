@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { Authority } from 'app/config/authority.constants';
 import { UserRouteAccessService } from 'app/core/auth/user-route-access.service';
 import { AgenceComponent } from '../list/agence.component';
 import { AgenceDetailComponent } from '../detail/agence-detail.component';
@@ -28,6 +29,9 @@ const agenceRoute: Routes = [
   {
     path: 'new',
     component: AgenceUpdateComponent,
+    data: {
+      authorities: [Authority.ADMIN, Authority.CAN_CREATE_RESSOURCES],
+    },
     resolve: {
       agence: AgenceRoutingResolveService,
     },

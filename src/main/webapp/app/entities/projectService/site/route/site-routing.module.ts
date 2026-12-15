@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { Authority } from 'app/config/authority.constants';
 import { UserRouteAccessService } from 'app/core/auth/user-route-access.service';
 import { SiteComponent } from '../list/site.component';
 import { SiteDetailComponent } from '../detail/site-detail.component';
@@ -28,6 +29,9 @@ const siteRoute: Routes = [
   {
     path: 'new',
     component: SiteUpdateComponent,
+    data: {
+      authorities: [Authority.ADMIN, Authority.CAN_CREATE_RESSOURCES],
+    },
     resolve: {
       site: SiteRoutingResolveService,
     },

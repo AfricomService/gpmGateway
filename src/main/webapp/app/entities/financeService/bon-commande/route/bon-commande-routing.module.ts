@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { Authority } from 'app/config/authority.constants';
 import { UserRouteAccessService } from 'app/core/auth/user-route-access.service';
 import { BonCommandeComponent } from '../list/bon-commande.component';
 import { BonCommandeDetailComponent } from '../detail/bon-commande-detail.component';
@@ -28,6 +29,9 @@ const bonCommandeRoute: Routes = [
   {
     path: 'new',
     component: BonCommandeUpdateComponent,
+    data: {
+      authorities: [Authority.ADMIN, Authority.CAN_CREATE_BON_COMMANDE],
+    },
     resolve: {
       bonCommande: BonCommandeRoutingResolveService,
     },

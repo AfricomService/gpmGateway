@@ -65,7 +65,13 @@
         <button (click)="refresh()" [disabled]="isLoading" class="btn-affaire-refresh" title="Actualiser" type="button">
           <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
         </button>
-        <button [routerLink]="['/affaire/new']" class="btn-affaire-new" data-cy="entityCreateButton" id="jh-create-entity">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_CAN_Create_Affaire']"
+          [routerLink]="['/affaire/new']"
+          class="btn-affaire-new"
+          data-cy="entityCreateButton"
+          id="jh-create-entity"
+        >
           <fa-icon icon="plus"></fa-icon>
           <span>Nouveau projet</span>
         </button>

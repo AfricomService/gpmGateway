@@ -14,7 +14,13 @@
           <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
         </button>
 
-        <button id="jh-create-entity" data-cy="entityCreateButton" class="btn-rs-create create-ressource" [routerLink]="['/ressource/new']">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_Ressources']"
+          id="jh-create-entity"
+          data-cy="entityCreateButton"
+          class="btn-rs-create create-ressource"
+          [routerLink]="['/ressource/new']"
+        >
           <fa-icon icon="plus"></fa-icon>
           <span jhiTranslate="gpmGatewayApp.projectServiceRessource.home.createLabel"> Créer un nouveau Ressource </span>
         </button>

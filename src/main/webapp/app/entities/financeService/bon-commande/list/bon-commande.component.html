@@ -14,6 +14,7 @@
         </button>
 
         <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_BonCommande']"
           id="jh-create-entity"
           data-cy="entityCreateButton"
           class="btn-bc-create create-bon-commande"

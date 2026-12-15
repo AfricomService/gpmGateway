@@ -8,4 +8,11 @@ export enum Authority {
   CAN_SEE_PRICE = 'ROLE_CAN_SEE_PRICE',
   CAN_CREATE_WO = 'ROLE_Can_Create_WO',
   CAN_ACTIVATE_WO = 'ROLE_CAN_ACTIVATE_WO',
+  CAN_CREATE_AFFAIRE = 'ROLE_CAN_Create_Affaire',
+  CAN_CREATE_BON_COMMANDE = 'ROLE_Can_Create_BonCommande',
+  CAN_CREATE_DEVIS = 'ROLE_Can_Create_Devis',
+  CAN_CREATE_FACTURE = 'ROLE_Can_Create_Facture',
+  CAN_CREATE_NOTES_FRAIS = 'ROLE_Can_Create_NotesFrais',
+  CAN_CREATE_OT = 'ROLE_Can_Create_OT',
+  CAN_CREATE_RESSOURCES = 'ROLE_Can_Create_Ressources',
 }

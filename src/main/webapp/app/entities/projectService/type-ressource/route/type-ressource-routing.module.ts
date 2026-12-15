@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { Authority } from 'app/config/authority.constants';
 import { UserRouteAccessService } from 'app/core/auth/user-route-access.service';
 import { TypeRessourceComponent } from '../list/type-ressource.component';
 import { TypeRessourceDetailComponent } from '../detail/type-ressource-detail.component';
@@ -28,6 +29,9 @@ const typeRessourceRoute: Routes = [
   {
     path: 'new',
     component: TypeRessourceUpdateComponent,
+    data: {
+      authorities: [Authority.ADMIN, Authority.CAN_CREATE_RESSOURCES],
+    },
     resolve: {
       typeRessource: TypeRessourceRoutingResolveService,
     },

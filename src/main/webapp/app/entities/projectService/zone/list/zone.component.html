@@ -9,7 +9,13 @@
         <button (click)="refresh()" [disabled]="isLoading" class="btn-zone-refresh" title="Actualiser" type="button">
           <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
         </button>
-        <button [routerLink]="['/zone/new']" class="btn-zone-new" data-cy="entityCreateButton" id="jh-create-entity">
+        <button
+          *jhiHasAnyAuthority="['ROLE_ADMIN', 'ROLE_Can_Create_Ressources']"
+          [routerLink]="['/zone/new']"
+          class="btn-zone-new"
+          data-cy="entityCreateButton"
+          id="jh-create-entity"
+        >
           <fa-icon icon="plus"></fa-icon>
           <span>Nouvelle zone</span>
         </button>
