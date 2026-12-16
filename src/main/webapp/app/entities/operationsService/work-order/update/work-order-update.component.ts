@@ -67,11 +67,22 @@ import { Authority } from 'app/config/authority.constants';
 import { DATE_TIME_FORMAT } from 'app/config/input.constants';
 import { IMission, IMissionLine } from 'app/entities/operationsService/mission/mission.model';
 import { MissionService } from 'app/entities/operationsService/mission/service/mission.service';
+import { DemandeEspeceService } from 'app/entities/operationsService/demande-espece/service/demande-espece.service';
+import { IDemandeEspece } from 'app/entities/operationsService/demande-espece/demande-espece.model';
 
 import { NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { RmTicketService, IRmTemplate, IRmLineType, IRmFilesDefinition, IRmUser, IRmRapportRequest } from '../service/rm-ticket.service';
 
-type AccordionPanel = 'global' | 'client' | 'equipes' | 'options' | 'articlesAssocies' | 'executionSurSite' | 'remarque' | 'piecesJointes';
+type AccordionPanel =
+  | 'global'
+  | 'client'
+  | 'equipes'
+  | 'options'
+  | 'articlesAssocies'
+  | 'demandeEspece'
+  | 'executionSurSite'
+  | 'remarque'
+  | 'piecesJointes';
 
 // Lignes de la grille de l'accordéon Equipes (mode lecture après passage en Exécution travaux)
 type EquipeRow = 'responsable' | 'techniciens' | 'valideur' | 'coordinateur';
@@ -582,6 +593,19 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   private ressourceErrorTimeoutId?: ReturnType<typeof setTimeout>;
 
   // ================================
+  // Demandes espèce (création immédiate via l'API ; statut/date/workOrderId imposés par le backend)
+  // ================================
+  demandesEspece: IDemandeEspece[] = [];
+  loadingDemandesEspece = false;
+  savingDemandeEspece = false;
+  removingDemandeEspeceId: number | null = null;
+  demandeEspeceError = '';
+  demandeMontant: number | null = null;
+  demandeMotif = '';
+  selectedBeneficiaireDemande: IContactSociete | null = null;
+  beneficiaireNoms: { [contactId: number]: string } = {};
+
+  // ================================
   // Pièces Jointes (upload manuel) — même logique que ot-externe-update
   // ================================
   pieceJointes: IPieceJointe[] = [];
@@ -658,7 +682,8 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     protected rmTicketService: RmTicketService,
     protected societeService: SocieteService,
     protected accountService: AccountService,
-    protected missionService: MissionService
+    protected missionService: MissionService,
+    protected demandeEspeceService: DemandeEspeceService
   ) {}
 
   // ================================
@@ -1638,6 +1663,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
         this.ensureInResponsables(this.selectedValideur);
         this.loadingResponsables = false;
         this.applyCurrentUserAsResponsableCoordinateur();
+        this.applyCurrentUserAsBeneficiaire();
       },
       error: () => {
         this.responsables = [];
@@ -3291,7 +3317,193 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       this.loadPieceJointes(workOrder.id);
       this.loadRmRequests();
       this.loadMissions(workOrder.id);
+      this.loadDemandesEspece(workOrder.id);
     }
+  }
+
+  // ================================
+  // Demande espèce
+  // ================================
+  get canCreateDemandeEspece(): boolean {
+    return (
+      this.canWrite &&
+      !this.savingDemandeEspece &&
+      this.demandeMontant !== null &&
+      this.demandeMontant > 0 &&
+      this.demandeMotif.trim().length > 0 &&
+      !!this.selectedBeneficiaireDemande
+    );
+  }
+
+  beneficiaireLabel(id?: number | null): string {
+    return id !== null && id !== undefined ? this.beneficiaireNoms[id] ?? '...' : '—';
+  }
+
+  private loadDemandesEspece(workOrderId: number): void {
+    this.loadingDemandesEspece = true;
+    this.demandeEspeceService.findByWorkOrder(workOrderId).subscribe({
+      next: res => {
+        this.demandesEspece = res.body ?? [];
+        this.loadingDemandesEspece = false;
+        this.loadBeneficiaireNoms(this.demandesEspece);
+      },
+      error: () => {
+        // Inclut le 403 (ex. ROLE_CLIENT) : la liste reste vide
+        this.demandesEspece = [];
+        this.loadingDemandesEspece = false;
+      },
+    });
+  }
+
+  /** Charge les noms des bénéficiaires (une seule requête par contact, mis en cache). */
+  private loadBeneficiaireNoms(demandes: IDemandeEspece[]): void {
+    const ids = Array.from(
+      new Set(
+        demandes.map(d => d.beneficiaireId).filter((id): id is number => id !== null && id !== undefined && !this.beneficiaireNoms[id])
+      )
+    );
+
+    if (ids.length === 0) {
+      return;
+    }
+
+    forkJoin(ids.map(id => this.bonCommandeService.findResponsableById(id))).subscribe({
+      next: responses => {
+        const noms = { ...this.beneficiaireNoms };
+        responses.forEach((r, index) => {
+          noms[ids[index]] = r.body?.nomPrenom ?? `#${ids[index]}`;
+        });
+        this.beneficiaireNoms = noms;
+      },
+    });
+  }
+
+  /**
+   * Présélectionne le bénéficiaire avec le contact du user connecté (login = matricule),
+   * s'il fait partie de la liste `responsables` et si le champ est vide.
+   */
+  private applyCurrentUserAsBeneficiaire(): void {
+    if (this.selectedBeneficiaireDemande && !this.responsables.some(r => r.id === this.selectedBeneficiaireDemande!.id)) {
+      this.selectedBeneficiaireDemande = null; // l'affaire a changé : l'ancien choix n'est plus proposé
+    }
+
+    if (this.selectedBeneficiaireDemande) {
+      return;
+    }
+
+    this.accountService.identity().subscribe(account => {
+      const login = account?.login?.trim().toLowerCase();
+      if (!login || this.selectedBeneficiaireDemande) {
+        return;
+      }
+      const moi = this.responsables.find(c => (c.matricule ?? '').trim().toLowerCase() === login);
+      if (moi) {
+        this.selectedBeneficiaireDemande = moi;
+      }
+    });
+  }
+
+  onBeneficiaireSelectChange(contact: IContactSociete | null): void {
+    this.selectedBeneficiaireDemande = contact;
+    this.ensureInResponsables(contact);
+  }
+
+  openBeneficiaireModal(): void {
+    if (this.societeIdAffaire === null) {
+      return;
+    }
+
+    const modalRef = this.modalService.open(ContactSelectorModalComponent, {
+      size: 'lg',
+      centered: true,
+      backdrop: 'static',
+      windowClass: 'contact-selector-modal-window',
+    });
+
+    modalRef.componentInstance.roleCode = RESPONSABLE_ROLE_CODE;
+    modalRef.componentInstance.societeId = this.societeIdAffaire;
+    modalRef.componentInstance.societeIds = this.societeIdsTechniciens;
+    modalRef.componentInstance.modalTitle = 'Sélectionner un bénéficiaire';
+    modalRef.componentInstance.initialSelection = this.selectedBeneficiaireDemande ? [this.selectedBeneficiaireDemande] : [];
+
+    modalRef.result
+      .then((contact: IContactSociete) => {
+        if (contact) {
+          this.onBeneficiaireSelectChange(contact);
+        }
+      })
+      .catch(() => {
+        // Fermeture du modal sans sélection
+      });
+  }
+
+  createDemandeEspece(): void {
+    const workOrderId = this.workOrder?.id;
+
+    if (!this.canCreateDemandeEspece || workOrderId === null || workOrderId === undefined) {
+      return;
+    }
+
+    this.savingDemandeEspece = true;
+    this.demandeEspeceError = '';
+
+    // statut, date et ACL sont gérés par le backend ; workOrderId est revérifié côté serveur
+    const payload: IDemandeEspece = {
+      id: null,
+      montant: this.demandeMontant,
+      motif: this.demandeMotif.trim(),
+      beneficiaireId: this.selectedBeneficiaireDemande!.id,
+      workOrderId,
+    };
+
+    this.demandeEspeceService
+      .create(payload)
+      .pipe(finalize(() => (this.savingDemandeEspece = false)))
+      .subscribe({
+        next: res => {
+          const created = res.body;
+          if (created) {
+            this.demandesEspece = [created, ...this.demandesEspece];
+            this.beneficiaireNoms = {
+              ...this.beneficiaireNoms,
+              ...(created.beneficiaireId && this.selectedBeneficiaireDemande?.nomPrenom
+                ? { [created.beneficiaireId]: this.selectedBeneficiaireDemande.nomPrenom }
+                : {}),
+            };
+          }
+          this.demandeMontant = null;
+          this.demandeMotif = '';
+          this.selectedBeneficiaireDemande = null;
+          this.applyCurrentUserAsBeneficiaire();
+        },
+        error: err => {
+          this.demandeEspeceError = err?.error?.detail ?? err?.error?.title ?? "Erreur lors de l'enregistrement de la demande espèce.";
+        },
+      });
+  }
+
+  removeDemandeEspece(demande: IDemandeEspece): void {
+    if (demande.id === null || demande.id === undefined || this.removingDemandeEspeceId !== null) {
+      return;
+    }
+
+    if (!window.confirm('Voulez-vous vraiment supprimer cette demande espèce ?')) {
+      return;
+    }
+
+    const id = demande.id;
+    this.removingDemandeEspeceId = id;
+    this.demandeEspeceError = '';
+
+    this.demandeEspeceService
+      .delete(id)
+      .pipe(finalize(() => (this.removingDemandeEspeceId = null)))
+      .subscribe({
+        next: () => (this.demandesEspece = this.demandesEspece.filter(d => d.id !== id)),
+        error: err => {
+          this.demandeEspeceError = err?.error?.detail ?? err?.error?.title ?? 'Suppression impossible.';
+        },
+      });
   }
 
   // ================================
