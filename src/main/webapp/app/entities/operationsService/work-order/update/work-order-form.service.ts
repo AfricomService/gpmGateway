@@ -58,6 +58,7 @@ type WorkOrderFormGroupContent = {
   hebergement: FormControl<WorkOrderFormRawValue['hebergement']>;
   nombreHebergements: FormControl<WorkOrderFormRawValue['nombreHebergements']>;
   remarque: FormControl<WorkOrderFormRawValue['remarque']>;
+  besoinClient: FormControl<WorkOrderFormRawValue['besoinClient']>;
   numFicheIntervention: FormControl<WorkOrderFormRawValue['numFicheIntervention']>;
   statut: FormControl<WorkOrderFormRawValue['statut']>;
   materielUtilise: FormControl<WorkOrderFormRawValue['materielUtilise']>;
@@ -127,7 +128,12 @@ export class WorkOrderFormService {
           validators: [Validators.required],
         }),
         nombreHebergements: new FormControl(workOrderRawValue.nombreHebergements),
-        remarque: new FormControl(workOrderRawValue.remarque),
+        remarque: new FormControl(workOrderRawValue.remarque, {
+          validators: [Validators.maxLength(255)],
+        }),
+        besoinClient: new FormControl(workOrderRawValue.besoinClient, {
+          validators: [Validators.maxLength(255)],
+        }),
         numFicheIntervention: new FormControl(workOrderRawValue.numFicheIntervention),
         statut: new FormControl(workOrderRawValue.statut, {
           validators: [Validators.required],

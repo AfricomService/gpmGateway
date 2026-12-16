@@ -5,7 +5,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import dayjs from 'dayjs/esm';
 import { forkJoin } from 'rxjs';
 import { saveAs } from 'file-saver';
-
+import { RmTicketService, IRmRapportRequest } from '../service/rm-ticket.service';
 import { StatutWO } from 'app/entities/enumerations/statut-wo.model';
 import { IAffaireWorkOrder } from 'app/entities/projectService/affaire/affaire.model';
 import { AffaireService } from 'app/entities/projectService/affaire/service/affaire.service';
@@ -43,7 +43,9 @@ import { WorkOrderRessourceService } from '../service/work-order-ressource.servi
 import { WorkOrderTechniciensService } from '../service/work-order-techniciens.service';
 import { WorkOrderVehiculeService } from '../service/work-order-vehicule.service';
 
-type AccordionPanel = 'global' | 'client' | 'equipes' | 'options' | 'articlesAssocies' | 'remarque' | 'piecesJointes';
+type AccordionPanel = 'global' | 'client' | 'equipes' | 'options' | 'articlesAssocies' | 'executionSurSite' | 'remarque' | 'piecesJointes';
+
+const RM_APP_URL = 'http://www.globalgpm-tn.com';
 
 interface WorkOrderArticleView {
   article: IArticle;
@@ -100,6 +102,10 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
   loadingPieceJointes = false;
   selectedPjForPreview: IPieceJointe | null = null;
 
+  rmRequests: IRmRapportRequest[] = [];
+  loadingRmRequests = false;
+  rmRequestsError = '';
+
   constructor(
     protected activatedRoute: ActivatedRoute,
     protected affaireService: AffaireService,
@@ -123,8 +129,70 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
     protected sanitizer: DomSanitizer,
     protected modalService: NgbModal,
     protected cdr: ChangeDetectorRef,
-    protected stepperService: StatusStepperService
+    protected stepperService: StatusStepperService,
+    protected rmTicketService: RmTicketService
   ) {}
+
+  get joursPrevus(): string[] {
+    return this.joursPrevusDates.map(jour => jour.format('DD/MM/YYYY'));
+  }
+
+  get nombreJoursPrevus(): number {
+    return this.joursPrevusDates.length;
+  }
+
+  totalParametre(parametre: IParametreWO): number {
+    return this.joursPrevusDates.filter((_, index) => this.isParametreChecked(index, parametre)).length;
+  }
+
+  loadRmRequests(): void {
+    const uniqueId = this.workOrder?.identifiantUnique;
+
+    if (!uniqueId) {
+      this.rmRequests = [];
+      return;
+    }
+
+    this.loadingRmRequests = true;
+    this.rmRequestsError = '';
+
+    this.rmTicketService.getRapportRequests(uniqueId).subscribe({
+      next: list => {
+        this.rmRequests = [...(list ?? [])].sort((a, b) => Date.parse(b.dateCreation ?? '') - Date.parse(a.dateCreation ?? ''));
+        this.loadingRmRequests = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.rmRequests = [];
+        this.rmRequestsError = 'Impossible de charger les tickets RM.';
+        this.loadingRmRequests = false;
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  openRmRequest(r: IRmRapportRequest): void {
+    if (r.id === null || r.id === undefined) {
+      return;
+    }
+    window.open(`${RM_APP_URL}/rapport-request/${r.id}/view`, '_blank');
+  }
+
+  rmStatusClass(statut?: string | null): string {
+    const s = (statut ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toLowerCase();
+
+    if (s.includes('progress') || s.includes('cours')) {
+      return 'rm-status-progress';
+    }
+    if (s.includes('valid') || s.includes('clos') || s.includes('termin')) {
+      return 'rm-status-done';
+    }
+    return 'rm-status-default';
+  }
 
   get canWrite(): boolean {
     return this.workOrder?.canWrite ?? false;
@@ -410,6 +478,7 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
       this.loadMissions(workOrder.id);
       this.loadParametrages(workOrder.id);
       this.loadPieceJointes(workOrder.id);
+      this.loadRmRequests();
     }
   }
 

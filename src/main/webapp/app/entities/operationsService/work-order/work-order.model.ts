@@ -20,6 +20,7 @@ export interface IWorkOrder {
   nombreHebergements?: number | null;
   nombreDeplacements?: number | null;
   remarque?: string | null;
+  besoinClient?: string | null;
   numFicheIntervention?: string | null;
   statut?: StatutWO | null;
   materielUtilise?: string | null;
