@@ -53,17 +53,12 @@
             </div>
 
             <div class="row">
-              <div class="col-md-4 mb-3">
-                <label class="form-label">Type mission</label>
-                <input type="text" class="form-control cu-input" [value]="workOrder.typeMission || '—'" readonly />
-              </div>
-
-              <div class="col-md-4 mb-3">
+              <div class="col-md-6 mb-3">
                 <label class="form-label">Motif</label>
                 <input type="text" class="form-control cu-input" [value]="selectedModelPhase?.nom || '—'" readonly />
               </div>
 
-              <div class="col-md-4 mb-3">
+              <div class="col-md-6 mb-3">
                 <label class="form-label">OT Externe</label>
                 <input
                   type="text"
@@ -92,17 +87,17 @@
             </div>
 
             <div class="row">
-              <div class="col-md-6 mb-3">
+              <div class="col-md-4 mb-3">
                 <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.lieu">Lieu</label>
                 <input type="text" class="form-control cu-input" [value]="lieuLabel" readonly />
               </div>
 
-              <div class="col-md-3 mb-3">
+              <div class="col-md-4 mb-3">
                 <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.villeId">Ville</label>
                 <input type="text" class="form-control cu-input" [value]="villeLabel" readonly />
               </div>
 
-              <div class="col-md-3 mb-3">
+              <div class="col-md-4 mb-3">
                 <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.zoneId">Zone</label>
                 <input type="text" class="form-control cu-input" [value]="zoneLabel" readonly />
               </div>
@@ -149,46 +144,6 @@
                   [value]="(workOrder.dateHeureFinPrev | formatMediumDatetime) || '—'"
                   readonly
                 />
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.dateHeureDebutReel"
-                  >Date Heure Debut Reel</label
-                >
-                <input
-                  type="text"
-                  class="form-control cu-input"
-                  [value]="(workOrder.dateHeureDebutReel | formatMediumDatetime) || '—'"
-                  readonly
-                />
-              </div>
-
-              <div class="col-md-6 mb-3">
-                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.dateHeureFinReel"
-                  >Date Heure Fin Reel</label
-                >
-                <input
-                  type="text"
-                  class="form-control cu-input"
-                  [value]="(workOrder.dateHeureFinReel | formatMediumDatetime) || '—'"
-                  readonly
-                />
-              </div>
-            </div>
-
-            <div class="row" *ngIf="workOrder.numFicheIntervention || workOrder.materielUtilise">
-              <div class="col-md-6 mb-3" *ngIf="workOrder.numFicheIntervention">
-                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.numFicheIntervention"
-                  >Num Fiche Intervention</label
-                >
-                <input type="text" class="form-control cu-input" [value]="workOrder.numFicheIntervention" readonly />
-              </div>
-
-              <div class="col-md-6 mb-3" *ngIf="workOrder.materielUtilise">
-                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.materielUtilise">Materiel Utilise</label>
-                <input type="text" class="form-control cu-input" [value]="workOrder.materielUtilise" readonly />
               </div>
             </div>
           </div>
@@ -376,6 +331,113 @@
           </div>
         </div>
 
+        <!-- SECTION : EXECUTION SUR SITE -->
+        <div *ngIf="workOrder.id" class="cu-accordion-item" [class.open]="isPanelOpen('executionSurSite')">
+          <button type="button" class="cu-accordion-header" (click)="togglePanel('executionSurSite')">
+            <span class="cu-accordion-header-left">
+              <fa-icon icon="building" class="cu-accordion-icon"></fa-icon>
+              <span>Execution Sur Site</span>
+              <span class="cu-accordion-count" *ngIf="rmRequests.length">{{ rmRequests.length }}</span>
+            </span>
+            <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
+          </button>
+
+          <div class="cu-accordion-body" *ngIf="isPanelOpen('executionSurSite')">
+            <div class="cu-detail-toolbar">
+              <button type="button" class="btn-cu-add" title="Actualiser" [disabled]="loadingRmRequests" (click)="loadRmRequests()">
+                <fa-icon icon="sync"></fa-icon>
+              </button>
+            </div>
+
+            <div *ngIf="rmRequestsError" class="cu-technicien-error">{{ rmRequestsError }}</div>
+            <div *ngIf="loadingRmRequests" class="cu-empty-panel">Chargement...</div>
+            <div *ngIf="!loadingRmRequests && !rmRequestsError && rmRequests.length === 0" class="cu-empty-panel">
+              Aucun ticket RM associé à ce work order.
+            </div>
+
+            <div *ngIf="rmRequests.length > 0" class="rm-table">
+              <div class="rm-table-head">
+                <span>Référence</span>
+                <span>Rapport</span>
+                <span>Technicien</span>
+                <span>Entreprise</span>
+                <span>Création</span>
+                <span>Planification</span>
+                <span>Fin travaux</span>
+                <span>Statut</span>
+              </div>
+
+              <div
+                class="rm-table-row rm-table-row-clickable"
+                *ngFor="let r of rmRequests"
+                title="Ouvrir le ticket"
+                (click)="openRmRequest(r)"
+              >
+                <span class="rm-cell rm-cell-strong" [title]="r.reference">{{ r.reference }}</span>
+                <span class="rm-cell" [title]="r.nomRapport ?? ''">{{ r.nomRapport || '—' }}</span>
+                <span class="rm-cell">{{ r.nomTechnicien || '—' }}</span>
+                <span class="rm-cell">{{ r.nomEntreprise || '—' }}</span>
+                <span class="rm-cell">{{ r.dateCreation ? (r.dateCreation | date: 'dd/MM/yyyy HH:mm') : '—' }}</span>
+                <span class="rm-cell">{{ r.datePlanification ? (r.datePlanification | date: 'dd/MM/yyyy HH:mm') : '—' }}</span>
+                <span class="rm-cell">{{ r.dateFinTravaux ? (r.dateFinTravaux | date: 'dd/MM/yyyy HH:mm') : '—' }}</span>
+                <span class="rm-cell">
+                  <span class="rm-status-chip" [ngClass]="rmStatusClass(r.statut)">{{ r.statut || '—' }}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION : OPTIONS -->
+        <div *ngIf="workOrder.id" class="cu-accordion-item" [class.open]="isPanelOpen('options')">
+          <button type="button" class="cu-accordion-header" (click)="togglePanel('options')">
+            <span class="cu-accordion-header-left">
+              <fa-icon icon="sliders-h" class="cu-accordion-icon"></fa-icon>
+              <span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.section.options">Options</span>
+            </span>
+            <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
+          </button>
+
+          <div class="cu-accordion-body" *ngIf="isPanelOpen('options')">
+            <div class="cu-options-header">
+              <div class="cu-jours-title">
+                Durée prévue : <strong>{{ nombreJoursPrevus }} jour{{ nombreJoursPrevus > 1 ? 's' : '' }}</strong>
+              </div>
+            </div>
+
+            <div class="cu-jours-grid" *ngIf="joursPrevus.length > 0">
+              <div class="cu-jour-row" *ngFor="let jour of joursPrevus; let i = index">
+                <div class="cu-jour-header">
+                  <span class="cu-jours-label">Jour {{ i + 1 }}</span> le {{ jour }}
+                </div>
+
+                <div class="cu-parametres">
+                  <button
+                    type="button"
+                    class="cu-param-chip"
+                    disabled
+                    *ngFor="let parametre of parametresWO"
+                    [class.checked]="isParametreChecked(i, parametre)"
+                    [title]="parametre.description ?? ''"
+                  >
+                    <span class="cu-checkpoint"></span>
+                    {{ parametre.nom }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="cu-totaux" *ngIf="joursPrevus.length > 0 && parametresWO.length > 0">
+              <div class="cu-total-item" *ngFor="let parametre of parametresWO" [title]="parametre.description ?? ''">
+                <span class="cu-total-label">{{ parametre.nom }}</span>
+                <span class="cu-total-value">{{ totalParametre(parametre) }}</span>
+              </div>
+            </div>
+
+            <div *ngIf="joursPrevus.length === 0" class="cu-empty-panel">Aucune date prévue renseignée.</div>
+          </div>
+        </div>
+
         <!-- SECTION 6 : REMARQUE -->
         <div class="cu-accordion-item" [class.open]="isPanelOpen('remarque')">
           <button type="button" class="cu-accordion-header" (click)="togglePanel('remarque')">
@@ -387,13 +449,35 @@
           </button>
 
           <div class="cu-accordion-body" *ngIf="isPanelOpen('remarque')">
-            <textarea
-              class="form-control cu-input"
-              rows="3"
-              [value]="workOrder.remarque || ''"
-              placeholder="Aucune remarque"
-              readonly
-            ></textarea>
+            <div class="row">
+              <div class="col-12 mb-3">
+                <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.remarque" for="view_remarque"
+                  >Remarque</label
+                >
+                <textarea
+                  class="form-control cu-input"
+                  rows="3"
+                  id="view_remarque"
+                  data-cy="remarque"
+                  [value]="workOrder.remarque || ''"
+                  placeholder="Aucune remarque"
+                  readonly
+                ></textarea>
+              </div>
+
+              <div class="col-12 mb-3">
+                <label class="form-label" for="view_besoinClient">Commentaire client</label>
+                <textarea
+                  class="form-control cu-input"
+                  rows="3"
+                  id="view_besoinClient"
+                  data-cy="besoinClient"
+                  [value]="workOrder.besoinClient || ''"
+                  placeholder="Aucun commentaire client"
+                  readonly
+                ></textarea>
+              </div>
+            </div>
           </div>
         </div>
 
