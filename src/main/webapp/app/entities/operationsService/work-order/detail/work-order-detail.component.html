@@ -254,39 +254,6 @@
           </div>
         </div>
 
-        <!-- SECTION 4 : OPTIONS / PARAMETRAGE -->
-        <div class="cu-accordion-item" [class.open]="isPanelOpen('options')" *ngIf="parametresWO.length > 0 && joursPrevusDates.length > 0">
-          <button type="button" class="cu-accordion-header" (click)="togglePanel('options')">
-            <span class="cu-accordion-header-left">
-              <fa-icon icon="cogs" class="cu-accordion-icon"></fa-icon>
-              <span>Options de déplacement</span>
-            </span>
-            <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
-          </button>
-
-          <div class="cu-accordion-body" *ngIf="isPanelOpen('options')">
-            <div class="table-responsive">
-              <table class="table table-sm table-bordered align-middle mb-0">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th *ngFor="let p of parametresWO" class="text-center">{{ p.nom }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let jour of joursPrevusDates; let idx = index">
-                    <td>{{ jour.format('DD/MM/YYYY') }}</td>
-                    <td *ngFor="let p of parametresWO" class="text-center">
-                      <span *ngIf="isParametreChecked(idx, p)" class="text-success fw-bold">✓</span>
-                      <span *ngIf="!isParametreChecked(idx, p)" class="text-muted">—</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
         <!-- SECTION 5 : ARTICLES ASSOCIES -->
         <div class="cu-accordion-item" [class.open]="isPanelOpen('articlesAssocies')">
           <button type="button" class="cu-accordion-header" (click)="togglePanel('articlesAssocies')">
@@ -388,53 +355,40 @@
           </div>
         </div>
 
-        <!-- SECTION : OPTIONS -->
-        <div *ngIf="workOrder.id" class="cu-accordion-item" [class.open]="isPanelOpen('options')">
+        <!-- SECTION : OPTIONS DE DEPLACEMENT -->
+        <div
+          class="cu-accordion-item"
+          [class.open]="isPanelOpen('options')"
+          *ngIf="canSeeOptionsDeplacement && parametresWO.length > 0 && joursPrevusDates.length > 0"
+        >
           <button type="button" class="cu-accordion-header" (click)="togglePanel('options')">
             <span class="cu-accordion-header-left">
-              <fa-icon icon="sliders-h" class="cu-accordion-icon"></fa-icon>
-              <span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.section.options">Options</span>
+              <fa-icon icon="cogs" class="cu-accordion-icon"></fa-icon>
+              <span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.section.options">Frais et détails</span>
             </span>
             <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
           </button>
 
           <div class="cu-accordion-body" *ngIf="isPanelOpen('options')">
-            <div class="cu-options-header">
-              <div class="cu-jours-title">
-                Durée prévue : <strong>{{ nombreJoursPrevus }} jour{{ nombreJoursPrevus > 1 ? 's' : '' }}</strong>
-              </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-bordered align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th *ngFor="let p of parametresWO" class="text-center">{{ p.nom }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let jour of joursPrevusDates; let idx = index">
+                    <td>{{ jour.format('DD/MM/YYYY') }}</td>
+                    <td *ngFor="let p of parametresWO" class="text-center">
+                      <span *ngIf="isParametreChecked(idx, p)" class="text-success fw-bold">✓</span>
+                      <span *ngIf="!isParametreChecked(idx, p)" class="text-muted">—</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-
-            <div class="cu-jours-grid" *ngIf="joursPrevus.length > 0">
-              <div class="cu-jour-row" *ngFor="let jour of joursPrevus; let i = index">
-                <div class="cu-jour-header">
-                  <span class="cu-jours-label">Jour {{ i + 1 }}</span> le {{ jour }}
-                </div>
-
-                <div class="cu-parametres">
-                  <button
-                    type="button"
-                    class="cu-param-chip"
-                    disabled
-                    *ngFor="let parametre of parametresWO"
-                    [class.checked]="isParametreChecked(i, parametre)"
-                    [title]="parametre.description ?? ''"
-                  >
-                    <span class="cu-checkpoint"></span>
-                    {{ parametre.nom }}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div class="cu-totaux" *ngIf="joursPrevus.length > 0 && parametresWO.length > 0">
-              <div class="cu-total-item" *ngFor="let parametre of parametresWO" [title]="parametre.description ?? ''">
-                <span class="cu-total-label">{{ parametre.nom }}</span>
-                <span class="cu-total-value">{{ totalParametre(parametre) }}</span>
-              </div>
-            </div>
-
-            <div *ngIf="joursPrevus.length === 0" class="cu-empty-panel">Aucune date prévue renseignée.</div>
           </div>
         </div>
 
