@@ -29,6 +29,9 @@ import { forkJoin, EMPTY } from 'rxjs';
 import { SocieteService } from 'app/entities/projectService/societe/service/societe.service';
 import { ISociete } from 'app/entities/projectService/societe/societe.model';
 
+import { DepenseDiverseService } from 'app/entities/operationsService/depense-diverse/service/depense-diverse.service';
+import { IDepenseDiverse } from 'app/entities/operationsService/depense-diverse/depense-diverse.model';
+
 import { AffaireSelectorModalComponent } from 'app/entities/financeService/bon-commande/affaire-selector-modal/affaire-selector-modal.component';
 import { SiteSelectorModalComponent } from 'app/entities/financeService/bon-commande/site-selector-modal/site-selector-modal.component';
 import { ContactSelectorModalComponent } from 'app/entities/financeService/bon-commande/contact-selector-modal/contact-selector-modal.component';
@@ -82,6 +85,7 @@ type AccordionPanel =
   | 'options'
   | 'articlesAssocies'
   | 'demandeEspece'
+  | 'depensesDiverses'
   | 'executionSurSite'
   | 'remarque'
   | 'piecesJointes';
@@ -134,6 +138,10 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   @ViewChild('woArticleDeleteConfirmModal') woArticleDeleteConfirmModal!: TemplateRef<any>;
 
   @ViewChild('rmTicketModal') rmTicketModal!: TemplateRef<any>;
+
+  @ViewChild('demandeEspeceModal') demandeEspeceModal!: TemplateRef<any>;
+
+  @ViewChild('depenseDiverseModal') depenseDiverseModal!: TemplateRef<any>;
 
   // ================================
   // Exécution sur site — création d'un ticket dans RM
@@ -613,6 +621,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   removingDemandeEspeceId: number | null = null;
   validatingDemandeEspeceId: number | null = null;
   demandeEspeceError = '';
+  demandeModalRef?: NgbModalRef;
   demandeMontant: number | null = null;
   selectedMotifDemande: IMotifDemandeEspece | null = null;
   motifsDemande: IMotifDemandeEspece[] = [];
@@ -699,7 +708,8 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     protected accountService: AccountService,
     protected missionService: MissionService,
     protected demandeEspeceService: DemandeEspeceService,
-    protected motifDemandeEspeceService: MotifDemandeEspeceService
+    protected motifDemandeEspeceService: MotifDemandeEspeceService,
+    protected depenseDiverseService: DepenseDiverseService
   ) {}
 
   // ================================
@@ -3362,6 +3372,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       this.loadRmRequests();
       this.loadMissions(workOrder.id);
       this.loadDemandesEspece(workOrder.id);
+      this.loadDepensesDiverses(workOrder.id);
     }
   }
 
@@ -3497,6 +3508,23 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       });
   }
 
+  /** Ouvre le modal de saisie d'une demande espèce (champs réinitialisés, bénéficiaire = utilisateur connecté si possible). */
+  openDemandeEspeceModal(): void {
+    this.demandeMontant = null;
+    this.selectedMotifDemande = null;
+    this.demandeEspeceError = '';
+
+    if (!this.selectedBeneficiaireDemande) {
+      this.applyCurrentUserAsBeneficiaire();
+    }
+
+    this.demandeModalRef = this.modalService.open(this.demandeEspeceModal, {
+      size: 'lg',
+      centered: true,
+      backdrop: 'static',
+    });
+  }
+
   createDemandeEspece(): void {
     if (!this.canCreateDemandeEspece) {
       return;
@@ -3507,6 +3535,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     // Work order pas encore enregistré : la demande reste en attente
     if (workOrderId === null || workOrderId === undefined) {
       this.stagePendingDemandeEspece();
+      this.demandeModalRef?.close();
       return;
     }
 
@@ -3527,6 +3556,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => (this.savingDemandeEspece = false)))
       .subscribe({
         next: res => {
+          this.demandeModalRef?.close();
           const created = res.body;
           if (created) {
             this.demandesEspece = [created, ...this.demandesEspece];
@@ -3618,6 +3648,139 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
         },
         error: err => {
           this.demandeEspeceError = err?.error?.detail ?? err?.error?.title ?? 'Validation impossible.';
+        },
+      });
+  }
+
+  // ================================
+  // Dépenses diverses (création immédiate via l'API ; statut/date imposés par le backend)
+  // ================================
+  depensesDiverses: IDepenseDiverse[] = [];
+  loadingDepensesDiverses = false;
+  savingDepenseDiverse = false;
+  removingDepenseDiverseId: number | null = null;
+  validatingDepenseDiverseId: number | null = null;
+  depenseDiverseError = '';
+  depenseDiverseModalRef?: NgbModalRef;
+  depenseMontant: number | null = null;
+  depenseMotif = '';
+
+  get canCreateDepenseDiverse(): boolean {
+    return this.canWrite && !this.savingDepenseDiverse && this.depenseMontant !== null && this.depenseMontant > 0;
+  }
+
+  private loadDepensesDiverses(workOrderId: number): void {
+    this.loadingDepensesDiverses = true;
+    this.depenseDiverseService.findByWorkOrder(workOrderId).subscribe({
+      next: res => {
+        this.depensesDiverses = res.body ?? [];
+        this.loadingDepensesDiverses = false;
+      },
+      error: () => {
+        // Inclut le 403 (ex. ROLE_CLIENT) : la liste reste vide
+        this.depensesDiverses = [];
+        this.loadingDepensesDiverses = false;
+      },
+    });
+  }
+
+  openDepenseDiverseModal(): void {
+    this.depenseMontant = null;
+    this.depenseMotif = '';
+    this.depenseDiverseError = '';
+
+    this.depenseDiverseModalRef = this.modalService.open(this.depenseDiverseModal, {
+      size: 'lg',
+      centered: true,
+      backdrop: 'static',
+    });
+  }
+
+  createDepenseDiverse(): void {
+    const workOrderId = this.workOrder?.id;
+
+    if (!this.canCreateDepenseDiverse || workOrderId === null || workOrderId === undefined) {
+      return;
+    }
+
+    this.savingDepenseDiverse = true;
+    this.depenseDiverseError = '';
+
+    // statut, date et ACL sont gérés par le backend
+    this.depenseDiverseService
+      .create({
+        id: null,
+        montant: this.depenseMontant,
+        motif: this.depenseMotif.trim() || null,
+        workOrderId,
+      })
+      .pipe(finalize(() => (this.savingDepenseDiverse = false)))
+      .subscribe({
+        next: res => {
+          this.depenseDiverseModalRef?.close();
+          const created = res.body;
+          if (created) {
+            this.depensesDiverses = [created, ...this.depensesDiverses];
+          }
+          this.depenseMontant = null;
+          this.depenseMotif = '';
+        },
+        error: err => {
+          this.depenseDiverseError = err?.error?.detail ?? err?.error?.title ?? "Erreur lors de l'enregistrement de la dépense.";
+        },
+      });
+  }
+
+  /** Suppression logique : le backend passe le statut à ANNULE, la dépense disparaît de la liste. */
+  removeDepenseDiverse(depense: IDepenseDiverse): void {
+    if (depense.id === null || depense.id === undefined || this.removingDepenseDiverseId !== null) {
+      return;
+    }
+
+    if (!window.confirm('Voulez-vous vraiment annuler cette dépense ?')) {
+      return;
+    }
+
+    const id = depense.id;
+    this.removingDepenseDiverseId = id;
+    this.depenseDiverseError = '';
+
+    this.depenseDiverseService
+      .delete(id)
+      .pipe(finalize(() => (this.removingDepenseDiverseId = null)))
+      .subscribe({
+        next: () => (this.depensesDiverses = this.depensesDiverses.filter(d => d.id !== id)),
+        error: err => {
+          this.depenseDiverseError = err?.error?.detail ?? err?.error?.title ?? 'Annulation impossible.';
+        },
+      });
+  }
+
+  validerDepenseDiverse(depense: IDepenseDiverse): void {
+    if (depense.id === null || depense.id === undefined || this.validatingDepenseDiverseId !== null) {
+      return;
+    }
+
+    if (!window.confirm('Voulez-vous vraiment valider cette dépense ?')) {
+      return;
+    }
+
+    const id = depense.id;
+    this.validatingDepenseDiverseId = id;
+    this.depenseDiverseError = '';
+
+    this.depenseDiverseService
+      .valider(id)
+      .pipe(finalize(() => (this.validatingDepenseDiverseId = null)))
+      .subscribe({
+        next: res => {
+          const updated = res.body;
+          if (updated) {
+            this.depensesDiverses = this.depensesDiverses.map(d => (d.id === id ? { ...d, statut: updated.statut } : d));
+          }
+        },
+        error: err => {
+          this.depenseDiverseError = err?.error?.detail ?? err?.error?.title ?? 'Validation impossible.';
         },
       });
   }
