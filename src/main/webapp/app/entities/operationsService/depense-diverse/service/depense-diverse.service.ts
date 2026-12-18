@@ -10,7 +10,7 @@ export type EntityArrayResponseType = HttpResponse<IDepenseDiverse[]>;
 
 @Injectable({ providedIn: 'root' })
 export class DepenseDiverseService {
-  protected resourceUrl = this.applicationConfigService.getEndpointFor('api/depense-diverses', 'operationsService');
+  protected resourceUrl = this.applicationConfigService.getEndpointFor('api/depense-diverses', 'operationsservice');
 
   constructor(protected http: HttpClient, protected applicationConfigService: ApplicationConfigService) {}
 
