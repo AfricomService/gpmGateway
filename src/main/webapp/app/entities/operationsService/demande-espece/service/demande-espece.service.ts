@@ -19,6 +19,10 @@ export class DemandeEspeceService {
     return this.http.get<IDemandeEspece[]>(`${this.resourceUrl}/work-order/${workOrderId}`, { observe: 'response' });
   }
 
+  valider(id: number): Observable<HttpResponse<IDemandeEspece>> {
+    return this.http.put<IDemandeEspece>(`${this.resourceUrl}/${id}/valider`, null, { observe: 'response' });
+  }
+
   delete(id: number): Observable<HttpResponse<{}>> {
     return this.http.delete(`${this.resourceUrl}/${id}`, { observe: 'response' });
   }

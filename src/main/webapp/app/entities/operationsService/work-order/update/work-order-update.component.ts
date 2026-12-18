@@ -69,6 +69,8 @@ import { IMission, IMissionLine } from 'app/entities/operationsService/mission/m
 import { MissionService } from 'app/entities/operationsService/mission/service/mission.service';
 import { DemandeEspeceService } from 'app/entities/operationsService/demande-espece/service/demande-espece.service';
 import { IDemandeEspece } from 'app/entities/operationsService/demande-espece/demande-espece.model';
+import { MotifDemandeEspeceService } from 'app/entities/operationsService/motif-demande-espece/service/motif-demande-espece.service';
+import { IMotifDemandeEspece } from 'app/entities/operationsService/motif-demande-espece/motif-demande-espece.model';
 
 import { NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { RmTicketService, IRmTemplate, IRmLineType, IRmFilesDefinition, IRmUser, IRmRapportRequest } from '../service/rm-ticket.service';
@@ -95,6 +97,14 @@ interface PendingPieceJointe {
 }
 
 const RM_APP_URL = 'http://www.globalgpm-tn.com';
+
+interface PendingDemandeEspece {
+  tempId: string;
+  montant: number;
+  motif: IMotifDemandeEspece;
+  beneficiaire: IContactSociete;
+}
+
 interface StatutTransition {
   event: string; // valeur de l'enum backend WorkOrderEvent
   label: string; // texte du bouton
@@ -596,12 +606,17 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   // Demandes espèce (création immédiate via l'API ; statut/date/workOrderId imposés par le backend)
   // ================================
   demandesEspece: IDemandeEspece[] = [];
+  // Demandes saisies avant l'enregistrement du work order : envoyées après sa création
+  pendingDemandesEspece: PendingDemandeEspece[] = [];
   loadingDemandesEspece = false;
   savingDemandeEspece = false;
   removingDemandeEspeceId: number | null = null;
+  validatingDemandeEspeceId: number | null = null;
   demandeEspeceError = '';
   demandeMontant: number | null = null;
-  demandeMotif = '';
+  selectedMotifDemande: IMotifDemandeEspece | null = null;
+  motifsDemande: IMotifDemandeEspece[] = [];
+  loadingMotifsDemande = false;
   selectedBeneficiaireDemande: IContactSociete | null = null;
   beneficiaireNoms: { [contactId: number]: string } = {};
 
@@ -683,7 +698,8 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     protected societeService: SocieteService,
     protected accountService: AccountService,
     protected missionService: MissionService,
-    protected demandeEspeceService: DemandeEspeceService
+    protected demandeEspeceService: DemandeEspeceService,
+    protected motifDemandeEspeceService: MotifDemandeEspeceService
   ) {}
 
   // ================================
@@ -1051,6 +1067,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.loadModelPhases();
     this.loadParametresWO();
     this.loadSocietes();
+    this.loadMotifsDemande();
     this.loadAffaires(''); // Pré-charge la liste des projets dès l'ouverture du formulaire
 
     // Si l'utilisateur modifie la période prévue, on revérifie techniciens et véhicules déjà sélectionnés
@@ -3133,6 +3150,28 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       this.articlesNeedReset = false;
     }
 
+    // Demandes espèce saisies avant l'enregistrement : créées maintenant que le WO a un id
+    let demandesEnEchec = 0;
+    this.pendingDemandesEspece.forEach(p => {
+      calls.push(
+        this.demandeEspeceService
+          .create({
+            id: null,
+            montant: p.montant,
+            motif: { id: p.motif.id, nom: p.motif.nom },
+            beneficiaireId: p.beneficiaire.id,
+            workOrderId,
+          })
+          .pipe(
+            catchError(() => {
+              demandesEnEchec++;
+              return of(null);
+            })
+          )
+      );
+    });
+    this.pendingDemandesEspece = [];
+
     // Au statut Exécution travaux, les missions suivent le responsable et les techniciens.
     // La synchro passe APRÈS les autres appels : le backend relit les techniciens en base.
     const syncMissions = this.currentStatut === StatutWO.ExecutionTravaux;
@@ -3155,6 +3194,11 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
         next: () => {
           if (syncMissions) {
             this.loadMissions(workOrderId); // les notes des nouveaux bénéficiaires deviennent saisissables
+          }
+          if (demandesEnEchec > 0) {
+            alert(
+              `${demandesEnEchec} demande(s) espèce n'ont pas pu être enregistrées. Vous pouvez les recréer depuis l'accordéon Demande espèce.`
+            );
           }
           this.uploadPendingPieceJointesThenNavigate(workOrderId);
         },
@@ -3330,13 +3374,29 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       !this.savingDemandeEspece &&
       this.demandeMontant !== null &&
       this.demandeMontant > 0 &&
-      this.demandeMotif.trim().length > 0 &&
+      !!this.selectedMotifDemande &&
       !!this.selectedBeneficiaireDemande
     );
   }
 
   beneficiaireLabel(id?: number | null): string {
     return id !== null && id !== undefined ? this.beneficiaireNoms[id] ?? '...' : '—';
+  }
+
+  compareMotif = (a: IMotifDemandeEspece | null, b: IMotifDemandeEspece | null): boolean => (a && b ? a.id === b.id : a === b);
+
+  private loadMotifsDemande(): void {
+    this.loadingMotifsDemande = true;
+    this.motifDemandeEspeceService.findAll().subscribe({
+      next: res => {
+        this.motifsDemande = res.body ?? [];
+        this.loadingMotifsDemande = false;
+      },
+      error: () => {
+        this.motifsDemande = [];
+        this.loadingMotifsDemande = false;
+      },
+    });
   }
 
   private loadDemandesEspece(workOrderId: number): void {
@@ -3438,9 +3498,15 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   }
 
   createDemandeEspece(): void {
+    if (!this.canCreateDemandeEspece) {
+      return;
+    }
+
     const workOrderId = this.workOrder?.id;
 
-    if (!this.canCreateDemandeEspece || workOrderId === null || workOrderId === undefined) {
+    // Work order pas encore enregistré : la demande reste en attente
+    if (workOrderId === null || workOrderId === undefined) {
+      this.stagePendingDemandeEspece();
       return;
     }
 
@@ -3451,7 +3517,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     const payload: IDemandeEspece = {
       id: null,
       montant: this.demandeMontant,
-      motif: this.demandeMotif.trim(),
+      motif: { id: this.selectedMotifDemande!.id, nom: this.selectedMotifDemande!.nom },
       beneficiaireId: this.selectedBeneficiaireDemande!.id,
       workOrderId,
     };
@@ -3472,7 +3538,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
             };
           }
           this.demandeMontant = null;
-          this.demandeMotif = '';
+          this.selectedMotifDemande = null;
           this.selectedBeneficiaireDemande = null;
           this.applyCurrentUserAsBeneficiaire();
         },
@@ -3482,12 +3548,33 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       });
   }
 
+  private stagePendingDemandeEspece(): void {
+    this.pendingDemandesEspece = [
+      {
+        tempId: this.generateRandomId(10),
+        montant: this.demandeMontant as number,
+        motif: this.selectedMotifDemande!,
+        beneficiaire: this.selectedBeneficiaireDemande!,
+      },
+      ...this.pendingDemandesEspece,
+    ];
+
+    this.demandeMontant = null;
+    this.selectedMotifDemande = null;
+    this.selectedBeneficiaireDemande = null;
+    this.applyCurrentUserAsBeneficiaire();
+  }
+
+  removePendingDemandeEspece(tempId: string): void {
+    this.pendingDemandesEspece = this.pendingDemandesEspece.filter(p => p.tempId !== tempId);
+  }
+
   removeDemandeEspece(demande: IDemandeEspece): void {
     if (demande.id === null || demande.id === undefined || this.removingDemandeEspeceId !== null) {
       return;
     }
 
-    if (!window.confirm('Voulez-vous vraiment supprimer cette demande espèce ?')) {
+    if (!window.confirm('Voulez-vous vraiment annuler cette demande espèce ?')) {
       return;
     }
 
@@ -3501,7 +3588,36 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       .subscribe({
         next: () => (this.demandesEspece = this.demandesEspece.filter(d => d.id !== id)),
         error: err => {
-          this.demandeEspeceError = err?.error?.detail ?? err?.error?.title ?? 'Suppression impossible.';
+          this.demandeEspeceError = err?.error?.detail ?? err?.error?.title ?? 'Annulation impossible.';
+        },
+      });
+  }
+
+  validerDemandeEspece(demande: IDemandeEspece): void {
+    if (demande.id === null || demande.id === undefined || this.validatingDemandeEspeceId !== null) {
+      return;
+    }
+
+    if (!window.confirm('Voulez-vous vraiment valider cette demande espèce ?')) {
+      return;
+    }
+
+    const id = demande.id;
+    this.validatingDemandeEspeceId = id;
+    this.demandeEspeceError = '';
+
+    this.demandeEspeceService
+      .valider(id)
+      .pipe(finalize(() => (this.validatingDemandeEspeceId = null)))
+      .subscribe({
+        next: res => {
+          const updated = res.body;
+          if (updated) {
+            this.demandesEspece = this.demandesEspece.map(d => (d.id === id ? { ...d, statut: updated.statut } : d));
+          }
+        },
+        error: err => {
+          this.demandeEspeceError = err?.error?.detail ?? err?.error?.title ?? 'Validation impossible.';
         },
       });
   }

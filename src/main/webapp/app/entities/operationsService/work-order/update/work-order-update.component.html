@@ -1167,12 +1167,14 @@
         </div>
 
         <!-- SECTION : DEMANDE ESPECE -->
-        <div *ngIf="workOrder?.id" class="cu-accordion-item" [class.open]="isPanelOpen('demandeEspece')">
+        <div class="cu-accordion-item" [class.open]="isPanelOpen('demandeEspece')">
           <button type="button" class="cu-accordion-header" (click)="togglePanel('demandeEspece')">
             <span class="cu-accordion-header-left">
               <fa-icon icon="file-invoice" class="cu-accordion-icon"></fa-icon>
               <span>Demande espèce</span>
-              <span class="cu-accordion-count" *ngIf="demandesEspece.length">{{ demandesEspece.length }}</span>
+              <span class="cu-accordion-count" *ngIf="demandesEspece.length + pendingDemandesEspece.length">{{
+                demandesEspece.length + pendingDemandesEspece.length
+              }}</span>
             </span>
             <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
           </button>
@@ -1193,6 +1195,33 @@
                   [(ngModel)]="demandeMontant"
                   [ngModelOptions]="{ standalone: true }"
                 />
+              </div>
+
+              <div class="col-md-4 mb-3">
+                <label class="form-label" for="field_demandeMotif">Motif</label>
+                <ng-select
+                  id="field_demandeMotif"
+                  data-cy="demandeMotif"
+                  name="demandeMotif"
+                  class="custom-ng-select"
+                  [items]="motifsDemande"
+                  bindLabel="nom"
+                  [compareWith]="compareMotif"
+                  [searchable]="true"
+                  [clearable]="true"
+                  [loading]="loadingMotifsDemande"
+                  placeholder="Sélectionner un motif..."
+                  notFoundText="Aucun motif trouvé"
+                  loadingText="Chargement..."
+                  [ngModel]="selectedMotifDemande"
+                  [ngModelOptions]="{ standalone: true }"
+                  (change)="selectedMotifDemande = $event"
+                >
+                  <ng-template ng-option-tmp let-item="item">
+                    <div>{{ item.nom }}</div>
+                    <small class="text-muted" *ngIf="item.description">{{ item.description }}</small>
+                  </ng-template>
+                </ng-select>
               </div>
 
               <div class="col-md-5 mb-3">
@@ -1236,27 +1265,13 @@
                   </button>
                 </div>
               </div>
-
-              <div class="col-md-4 mb-3">
-                <label class="form-label" for="field_demandeMotif">Motif</label>
-                <input
-                  id="field_demandeMotif"
-                  data-cy="demandeMotif"
-                  type="text"
-                  maxlength="255"
-                  class="form-control cu-input"
-                  placeholder="Saisir le motif"
-                  [(ngModel)]="demandeMotif"
-                  [ngModelOptions]="{ standalone: true }"
-                />
-              </div>
             </div>
 
             <div class="cu-detail-toolbar" *ngIf="canWrite">
               <button type="button" class="btn-cu-add" [disabled]="!canCreateDemandeEspece" (click)="createDemandeEspece()">
                 <span *ngIf="savingDemandeEspece" class="spinner-border spinner-border-sm me-1" role="status"></span>
                 <fa-icon *ngIf="!savingDemandeEspece" icon="plus"></fa-icon>&nbsp;{{
-                  savingDemandeEspece ? 'Enregistrement...' : 'Ajouter la demande'
+                  savingDemandeEspece ? 'Enregistrement...' : workOrder?.id ? 'Ajouter la demande' : 'Ajouter à la liste'
                 }}
               </button>
             </div>
@@ -1266,8 +1281,27 @@
             <!-- Liste des demandes du work order -->
             <div *ngIf="loadingDemandesEspece" class="cu-empty-panel">Chargement...</div>
 
-            <div *ngIf="!loadingDemandesEspece && demandesEspece.length === 0" class="cu-empty-panel">
+            <div *ngIf="!loadingDemandesEspece && demandesEspece.length === 0 && pendingDemandesEspece.length === 0" class="cu-empty-panel">
               Aucune demande espèce pour ce work order.
+            </div>
+
+            <div *ngIf="pendingDemandesEspece.length > 0" class="cu-empty-panel" style="text-align: left">
+              ℹ️ Ces demandes seront envoyées automatiquement lors de l'enregistrement du work order.
+            </div>
+
+            <div *ngIf="pendingDemandesEspece.length > 0" class="cu-item-list mb-2">
+              <div class="cu-item-card" *ngFor="let p of pendingDemandesEspece">
+                <div class="cu-item-info">
+                  <div class="cu-item-title">{{ p.montant | number: '1.3-3' }} DT — {{ p.beneficiaire.nomPrenom }}</div>
+                  <small class="text-muted">{{ p.motif.nom }}</small>
+                </div>
+
+                <span class="rm-status-chip rm-status-default">En attente d'enregistrement</span>
+
+                <button type="button" class="cu-item-remove" title="Retirer" (click)="removePendingDemandeEspece(p.tempId)">
+                  <fa-icon icon="times"></fa-icon>
+                </button>
+              </div>
             </div>
 
             <div *ngIf="demandesEspece.length > 0" class="cu-item-list">
@@ -1277,18 +1311,33 @@
                     {{ d.montant | number: '1.3-3' }} DT — {{ beneficiaireLabel(d.beneficiaireId) }}
                     <span class="text-muted ms-2">{{ d.date ? (d.date | date: 'dd/MM/yyyy HH:mm') : '' }}</span>
                   </div>
-                  <small class="text-muted">{{ d.motif }}</small>
+                  <small class="text-muted">{{ d.motif?.nom }}</small>
                 </div>
 
                 <span class="rm-status-chip rm-status-progress" *ngIf="d.statut === 'ENCOURS'">En cours</span>
-                <span class="rm-status-chip rm-status-default" *ngIf="d.statut !== 'ENCOURS'">{{ d.statut }}</span>
+                <span class="rm-status-chip rm-status-done" *ngIf="d.statut === 'VALIDER'">Validée</span>
+                <span class="rm-status-chip rm-status-default" *ngIf="d.statut !== 'ENCOURS' && d.statut !== 'VALIDER'">{{
+                  d.statut
+                }}</span>
+
+                <button
+                  *ngIf="canWrite && d.statut === 'ENCOURS'"
+                  type="button"
+                  class="cu-item-validate"
+                  title="Valider"
+                  [disabled]="validatingDemandeEspeceId === d.id || removingDemandeEspeceId === d.id"
+                  (click)="validerDemandeEspece(d)"
+                >
+                  <span *ngIf="validatingDemandeEspeceId === d.id" class="spinner-border spinner-border-sm" role="status"></span>
+                  <fa-icon *ngIf="validatingDemandeEspeceId !== d.id" icon="check"></fa-icon>
+                </button>
 
                 <button
                   *ngIf="canWrite && d.statut === 'ENCOURS'"
                   type="button"
                   class="cu-item-remove"
-                  title="Supprimer"
-                  [disabled]="removingDemandeEspeceId === d.id"
+                  title="Annuler la demande"
+                  [disabled]="removingDemandeEspeceId === d.id || validatingDemandeEspeceId === d.id"
                   (click)="removeDemandeEspece(d)"
                 >
                   <span *ngIf="removingDemandeEspeceId === d.id" class="spinner-border spinner-border-sm" role="status"></span>
@@ -1299,7 +1348,6 @@
           </div>
         </div>
 
-        <!-- SECTION : EXECUTION SUR SITE -->
         <!-- SECTION : EXECUTION SUR SITE -->
         <div *ngIf="workOrder?.id" class="cu-accordion-item" [class.open]="isPanelOpen('executionSurSite')">
           <button type="button" class="cu-accordion-header" (click)="togglePanel('executionSurSite')">

@@ -23,6 +23,10 @@
     {
       "fieldName": "montantTotaleEnLettre",
       "fieldType": "String"
+    },
+    {
+      "fieldName": "identifiantUnique",
+      "fieldType": "String"
     }
   ],
   "jpaMetamodelFiltering": false,

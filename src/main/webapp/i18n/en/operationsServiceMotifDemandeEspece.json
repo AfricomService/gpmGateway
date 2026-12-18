@@ -1,0 +1,29 @@
+{
+  "gpmGatewayApp": {
+    "operationsServiceMotifDemandeEspece": {
+      "home": {
+        "title": "Motif Demande Especes",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Motif Demande Espece",
+        "createOrEditLabel": "Create or edit a Motif Demande Espece",
+        "notFound": "No Motif Demande Especes found"
+      },
+      "delete": {
+        "question": "Are you sure you want to delete Motif Demande Espece {{ id }}?"
+      },
+      "detail": {
+        "title": "Motif Demande Espece"
+      },
+      "id": "ID",
+      "nom": "Nom",
+      "description": "Description"
+    }
+  },
+  "operationsServiceApp": {
+    "operationsServiceMotifDemandeEspece": {
+      "created": "A new Motif Demande Espece is created with identifier {{ param }}",
+      "updated": "A Motif Demande Espece is updated with identifier {{ param }}",
+      "deleted": "A Motif Demande Espece is deleted with identifier {{ param }}"
+    }
+  }
+}

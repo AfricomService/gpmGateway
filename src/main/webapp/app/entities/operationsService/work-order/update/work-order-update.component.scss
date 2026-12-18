@@ -898,6 +898,30 @@ textarea.cu-input {
   }
 }
 
+.cu-item-validate {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
+  background: rgba(28, 156, 79, 0.12);
+  color: #1c9c4f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.18s ease, color 0.18s ease;
+
+  &:hover:not(:disabled) {
+    background: #1c9c4f;
+    color: #ffffff;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
 .cu-item-list {
   display: flex;
   flex-direction: column;
