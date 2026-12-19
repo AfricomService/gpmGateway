@@ -1,0 +1,38 @@
+<div class="d-flex justify-content-center">
+  <div class="col-8">
+    <div *ngIf="motifDemandeEspece">
+      <h2 data-cy="motifDemandeEspeceDetailsHeading">
+        <span jhiTranslate="gpmGatewayApp.operationsServiceMotifDemandeEspece.detail.title">Motif Demande Espece</span>
+      </h2>
+
+      <hr />
+
+      <jhi-alert-error></jhi-alert-error>
+
+      <jhi-alert></jhi-alert>
+
+      <dl class="row-md jh-entity-details">
+        <dt><span jhiTranslate="global.field.id">ID</span></dt>
+        <dd>
+          <span>{{ motifDemandeEspece.id }}</span>
+        </dd>
+        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceMotifDemandeEspece.nom">Nom</span></dt>
+        <dd>
+          <span>{{ motifDemandeEspece.nom }}</span>
+        </dd>
+        <dt><span jhiTranslate="gpmGatewayApp.operationsServiceMotifDemandeEspece.description">Description</span></dt>
+        <dd>
+          <span>{{ motifDemandeEspece.description }}</span>
+        </dd>
+      </dl>
+
+      <button type="submit" (click)="previousState()" class="btn btn-info" data-cy="entityDetailsBackButton">
+        <fa-icon icon="arrow-left"></fa-icon>&nbsp;<span jhiTranslate="entity.action.back">Retour</span>
+      </button>
+
+      <button type="button" [routerLink]="['/motif-demande-espece', motifDemandeEspece.id, 'edit']" class="btn btn-primary">
+        <fa-icon icon="pencil-alt"></fa-icon>&nbsp;<span jhiTranslate="entity.action.edit">Editer</span>
+      </button>
+    </div>
+  </div>
+</div>

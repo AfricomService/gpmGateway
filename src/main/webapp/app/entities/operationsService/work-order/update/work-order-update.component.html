@@ -630,18 +630,25 @@
                 </div>
               </ng-template>
 
+              <!-- Bouton Voir plus : Valideur & Coordinateur -->
+              <div class="cu-detail-toolbar">
+                <button type="button" class="btn-cu-details" (click)="openEquipesDetailsModal()">
+                  <fa-icon icon="ellipsis-h"></fa-icon>&nbsp;Voir plus
+                </button>
+              </div>
+
+              <!-- En-têtes : Personne | Rôle | Note mission -->
               <div class="cu-equipes-head">
-                <div>Rôle</div>
                 <div>Personne</div>
+                <div>Rôle</div>
                 <div>Note mission</div>
                 <div></div>
               </div>
 
               <!-- RESPONSABLE MISSION -->
               <div class="cu-equipes-row">
-                <div class="cu-equipes-label">Responsable mission</div>
                 <div class="cu-equipes-value">
-                  <span *ngIf="!isEquipeRowEditing('responsable')">{{ selectedResponsable?.nomPrenom || '—' }}</span>
+                  <div class="cu-equipes-line" *ngIf="!isEquipeRowEditing('responsable')">{{ selectedResponsable?.nomPrenom || '—' }}</div>
 
                   <div *ngIf="isEquipeRowEditing('responsable')" class="cu-affaire-selector">
                     <ng-select
@@ -678,10 +685,11 @@
                   </div>
                   <div *ngIf="responsableError" class="cu-technicien-error">{{ responsableError }}</div>
                 </div>
+                <div class="cu-equipes-label">Responsable mission</div>
                 <div class="cu-equipes-note-cell">
-                  <ng-container *ngIf="selectedResponsable && !isEquipeRowEditing('responsable')">
+                  <div class="cu-equipes-line" *ngIf="selectedResponsable && !isEquipeRowEditing('responsable')">
                     <ng-container *ngTemplateOutlet="noteInput; context: { $implicit: selectedResponsable }"></ng-container>
-                  </ng-container>
+                  </div>
                 </div>
                 <div class="cu-equipes-actions">
                   <button
@@ -693,17 +701,17 @@
                     (click)="toggleEquipeRowEdit('responsable')"
                   >
                     <fa-icon [icon]="isEquipeRowEditing('responsable') ? 'check' : 'pencil-alt'"></fa-icon>
+                    <span>{{ isEquipeRowEditing('responsable') ? 'Terminer' : 'Modifier' }}</span>
                   </button>
                 </div>
               </div>
 
               <!-- TECHNICIENS -->
               <div class="cu-equipes-row">
-                <div class="cu-equipes-label">Techniciens</div>
                 <div class="cu-equipes-value">
                   <ng-container *ngIf="!isEquipeRowEditing('techniciens')">
                     <div class="cu-equipes-line" *ngFor="let t of selectedTechniciens">{{ t.nomPrenom }}</div>
-                    <span *ngIf="selectedTechniciens.length === 0">—</span>
+                    <div class="cu-equipes-line" *ngIf="selectedTechniciens.length === 0">—</div>
                   </ng-container>
 
                   <ng-container *ngIf="isEquipeRowEditing('techniciens')">
@@ -745,6 +753,7 @@
                     <div *ngIf="technicienError" class="cu-technicien-error">{{ technicienError }}</div>
                   </ng-container>
                 </div>
+                <div class="cu-equipes-label">Techniciens</div>
                 <div class="cu-equipes-note-cell">
                   <ng-container *ngIf="!isEquipeRowEditing('techniciens')">
                     <div class="cu-equipes-line" *ngFor="let t of selectedTechniciens">
@@ -762,116 +771,7 @@
                     (click)="toggleEquipeRowEdit('techniciens')"
                   >
                     <fa-icon [icon]="isEquipeRowEditing('techniciens') ? 'check' : 'pencil-alt'"></fa-icon>
-                  </button>
-                </div>
-              </div>
-
-              <!-- VALIDEUR -->
-              <div class="cu-equipes-row">
-                <div class="cu-equipes-label">Valideur</div>
-                <div class="cu-equipes-value">
-                  <span *ngIf="!isEquipeRowEditing('valideur')">{{ selectedValideur?.nomPrenom || '—' }}</span>
-
-                  <div *ngIf="isEquipeRowEditing('valideur')" class="cu-affaire-selector">
-                    <ng-select
-                      class="custom-ng-select"
-                      name="gridValideur"
-                      [items]="responsables"
-                      bindLabel="nomPrenom"
-                      [compareWith]="compareResponsable"
-                      [searchable]="true"
-                      [clearable]="true"
-                      [loading]="loadingResponsables"
-                      [disabled]="!selectedAffaire"
-                      placeholder="Rechercher un valideur..."
-                      notFoundText="Aucun valideur trouvé"
-                      loadingText="Chargement..."
-                      [ngModel]="selectedValideur"
-                      [ngModelOptions]="{ standalone: true }"
-                      (change)="onValideurSelectChange($event)"
-                    >
-                      <ng-template ng-option-tmp let-item="item">
-                        <div>{{ item.nomPrenom }}</div>
-                        <small class="text-muted" *ngIf="item.email">{{ item.email }}</small>
-                      </ng-template>
-                    </ng-select>
-                    <button
-                      type="button"
-                      class="btn-cu-affaire-modal"
-                      title="Rechercher un valideur"
-                      [disabled]="!selectedAffaire"
-                      (click)="openValideurModal()"
-                    >
-                      <fa-icon icon="search"></fa-icon>
-                    </button>
-                  </div>
-                </div>
-                <div></div>
-                <div class="cu-equipes-actions">
-                  <button
-                    *ngIf="canWrite"
-                    type="button"
-                    class="btn-cu-row-edit"
-                    [class.active]="isEquipeRowEditing('valideur')"
-                    [title]="isEquipeRowEditing('valideur') ? 'Terminer' : 'Modifier'"
-                    (click)="toggleEquipeRowEdit('valideur')"
-                  >
-                    <fa-icon [icon]="isEquipeRowEditing('valideur') ? 'check' : 'pencil-alt'"></fa-icon>
-                  </button>
-                </div>
-              </div>
-
-              <!-- COORDINATEUR -->
-              <div class="cu-equipes-row">
-                <div class="cu-equipes-label">Coordinateur</div>
-                <div class="cu-equipes-value">
-                  <span *ngIf="!isEquipeRowEditing('coordinateur')">{{ selectedCoordinateur?.nomPrenom || '—' }}</span>
-
-                  <div *ngIf="isEquipeRowEditing('coordinateur')" class="cu-affaire-selector">
-                    <ng-select
-                      class="custom-ng-select"
-                      name="gridCoordinateur"
-                      [items]="responsables"
-                      bindLabel="nomPrenom"
-                      [compareWith]="compareResponsable"
-                      [searchable]="true"
-                      [clearable]="true"
-                      [loading]="loadingResponsables"
-                      [disabled]="!selectedAffaire"
-                      placeholder="Rechercher un coordinateur..."
-                      notFoundText="Aucun coordinateur trouvé"
-                      loadingText="Chargement..."
-                      [ngModel]="selectedCoordinateur"
-                      [ngModelOptions]="{ standalone: true }"
-                      (change)="onCoordinateurSelectChange($event)"
-                    >
-                      <ng-template ng-option-tmp let-item="item">
-                        <div>{{ item.nomPrenom }}</div>
-                        <small class="text-muted" *ngIf="item.email">{{ item.email }}</small>
-                      </ng-template>
-                    </ng-select>
-                    <button
-                      type="button"
-                      class="btn-cu-affaire-modal"
-                      title="Rechercher un coordinateur"
-                      [disabled]="!selectedAffaire"
-                      (click)="openCoordinateurModal()"
-                    >
-                      <fa-icon icon="search"></fa-icon>
-                    </button>
-                  </div>
-                </div>
-                <div></div>
-                <div class="cu-equipes-actions">
-                  <button
-                    *ngIf="canWrite"
-                    type="button"
-                    class="btn-cu-row-edit"
-                    [class.active]="isEquipeRowEditing('coordinateur')"
-                    [title]="isEquipeRowEditing('coordinateur') ? 'Terminer' : 'Modifier'"
-                    (click)="toggleEquipeRowEdit('coordinateur')"
-                  >
-                    <fa-icon [icon]="isEquipeRowEditing('coordinateur') ? 'check' : 'pencil-alt'"></fa-icon>
+                    <span>{{ isEquipeRowEditing('techniciens') ? 'Terminer' : 'Modifier' }}</span>
                   </button>
                 </div>
               </div>
@@ -1166,7 +1066,164 @@
           </div>
         </div>
 
-        <!-- SECTION : EXECUTION SUR SITE -->
+        <!-- SECTION : DEMANDE ESPECE -->
+        <div class="cu-accordion-item" [class.open]="isPanelOpen('demandeEspece')">
+          <button type="button" class="cu-accordion-header" (click)="togglePanel('demandeEspece')">
+            <span class="cu-accordion-header-left">
+              <fa-icon icon="file-invoice" class="cu-accordion-icon"></fa-icon>
+              <span>Demande espèce</span>
+              <span class="cu-accordion-count" *ngIf="demandesEspece.length + pendingDemandesEspece.length">{{
+                demandesEspece.length + pendingDemandesEspece.length
+              }}</span>
+            </span>
+            <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
+          </button>
+
+          <div class="cu-accordion-body" *ngIf="isPanelOpen('demandeEspece')">
+            <div class="cu-detail-toolbar" *ngIf="canWrite">
+              <button type="button" class="btn-cu-add" (click)="openDemandeEspeceModal()">
+                <fa-icon icon="plus"></fa-icon>&nbsp;Ajouter une demande
+              </button>
+            </div>
+
+            <div *ngIf="demandeEspeceError" class="cu-technicien-error">{{ demandeEspeceError }}</div>
+
+            <!-- Liste des demandes du work order -->
+            <div *ngIf="loadingDemandesEspece" class="cu-empty-panel">Chargement...</div>
+
+            <div *ngIf="!loadingDemandesEspece && demandesEspece.length === 0 && pendingDemandesEspece.length === 0" class="cu-empty-panel">
+              Aucune demande espèce pour ce work order.
+            </div>
+
+            <div *ngIf="pendingDemandesEspece.length > 0" class="cu-empty-panel" style="text-align: left">
+              ℹ️ Ces demandes seront envoyées automatiquement lors de l'enregistrement du work order.
+            </div>
+
+            <div *ngIf="pendingDemandesEspece.length > 0" class="cu-item-list mb-2">
+              <div class="cu-item-card" *ngFor="let p of pendingDemandesEspece">
+                <div class="cu-item-info">
+                  <div class="cu-item-title">{{ p.montant | number: '1.3-3' }} DT — {{ p.beneficiaire.nomPrenom }}</div>
+                  <small class="text-muted">{{ p.motif.nom }}</small>
+                </div>
+
+                <span class="rm-status-chip rm-status-default">En attente d'enregistrement</span>
+
+                <button type="button" class="cu-item-remove" title="Retirer" (click)="removePendingDemandeEspece(p.tempId)">
+                  <fa-icon icon="times"></fa-icon>
+                </button>
+              </div>
+            </div>
+
+            <div *ngIf="demandesEspece.length > 0" class="cu-item-list">
+              <div class="cu-item-card" *ngFor="let d of demandesEspece">
+                <div class="cu-item-info">
+                  <div class="cu-item-title">
+                    {{ d.montant | number: '1.3-3' }} DT — {{ beneficiaireLabel(d.beneficiaireId) }}
+                    <span class="text-muted ms-2">{{ d.date ? (d.date | date: 'dd/MM/yyyy') : '' }}</span>
+                  </div>
+                  <small class="text-muted">{{ d.motif?.nom }}</small>
+                </div>
+
+                <span class="rm-status-chip rm-status-progress" *ngIf="d.statut === 'ENCOURS'">En cours</span>
+                <span class="rm-status-chip rm-status-done" *ngIf="d.statut === 'VALIDE'">Validée</span>
+                <span class="rm-status-chip rm-status-default" *ngIf="d.statut !== 'ENCOURS' && d.statut !== 'VALIDE'">{{ d.statut }}</span>
+
+                <button
+                  *ngIf="canWrite && d.statut === 'ENCOURS'"
+                  type="button"
+                  class="cu-item-validate"
+                  title="Valider"
+                  [disabled]="validatingDemandeEspeceId === d.id || removingDemandeEspeceId === d.id"
+                  (click)="validerDemandeEspece(d)"
+                >
+                  <span *ngIf="validatingDemandeEspeceId === d.id" class="spinner-border spinner-border-sm" role="status"></span>
+                  <fa-icon *ngIf="validatingDemandeEspeceId !== d.id" icon="check"></fa-icon>
+                </button>
+
+                <button
+                  *ngIf="canWrite && d.statut === 'ENCOURS'"
+                  type="button"
+                  class="cu-item-remove"
+                  title="Annuler la demande"
+                  [disabled]="removingDemandeEspeceId === d.id || validatingDemandeEspeceId === d.id"
+                  (click)="removeDemandeEspece(d)"
+                >
+                  <span *ngIf="removingDemandeEspeceId === d.id" class="spinner-border spinner-border-sm" role="status"></span>
+                  <fa-icon *ngIf="removingDemandeEspeceId !== d.id" icon="times"></fa-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION : DEPENSES DIVERSES -->
+        <div *ngIf="workOrder?.id" class="cu-accordion-item" [class.open]="isPanelOpen('depensesDiverses')">
+          <button type="button" class="cu-accordion-header" (click)="togglePanel('depensesDiverses')">
+            <span class="cu-accordion-header-left">
+              <fa-icon icon="file-invoice" class="cu-accordion-icon"></fa-icon>
+              <span>Dépenses diverses</span>
+              <span class="cu-accordion-count" *ngIf="depensesDiverses.length">{{ depensesDiverses.length }}</span>
+            </span>
+            <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
+          </button>
+
+          <div class="cu-accordion-body" *ngIf="isPanelOpen('depensesDiverses')">
+            <div class="cu-detail-toolbar" *ngIf="canWrite">
+              <button type="button" class="btn-cu-add" (click)="openDepenseDiverseModal()">
+                <fa-icon icon="plus"></fa-icon>&nbsp;Ajouter une dépense
+              </button>
+            </div>
+
+            <div *ngIf="depenseDiverseError" class="cu-technicien-error">{{ depenseDiverseError }}</div>
+
+            <div *ngIf="loadingDepensesDiverses" class="cu-empty-panel">Chargement...</div>
+
+            <div *ngIf="!loadingDepensesDiverses && depensesDiverses.length === 0" class="cu-empty-panel">
+              Aucune dépense diverse pour ce work order.
+            </div>
+
+            <div *ngIf="depensesDiverses.length > 0" class="cu-item-list">
+              <div class="cu-item-card" *ngFor="let d of depensesDiverses">
+                <div class="cu-item-info">
+                  <div class="cu-item-title">
+                    {{ d.montant | number: '1.2-2' }} DT
+                    <span class="text-muted ms-2">{{ d.date ? (d.date | date: 'dd/MM/yyyy') : '' }}</span>
+                  </div>
+                  <small class="text-muted">{{ d.motif || '—' }}</small>
+                </div>
+
+                <span class="rm-status-chip rm-status-progress" *ngIf="d.statut === 'ENCOURS'">En cours</span>
+                <span class="rm-status-chip rm-status-done" *ngIf="d.statut === 'VALIDE'">Validée</span>
+                <span class="rm-status-chip rm-status-default" *ngIf="d.statut !== 'ENCOURS' && d.statut !== 'VALIDE'">{{ d.statut }}</span>
+
+                <button
+                  *ngIf="canWrite && d.statut === 'ENCOURS'"
+                  type="button"
+                  class="cu-item-validate"
+                  title="Valider"
+                  [disabled]="validatingDepenseDiverseId === d.id || removingDepenseDiverseId === d.id"
+                  (click)="validerDepenseDiverse(d)"
+                >
+                  <span *ngIf="validatingDepenseDiverseId === d.id" class="spinner-border spinner-border-sm" role="status"></span>
+                  <fa-icon *ngIf="validatingDepenseDiverseId !== d.id" icon="check"></fa-icon>
+                </button>
+
+                <button
+                  *ngIf="canWrite && d.statut === 'ENCOURS'"
+                  type="button"
+                  class="cu-item-remove"
+                  title="Annuler la dépense"
+                  [disabled]="removingDepenseDiverseId === d.id || validatingDepenseDiverseId === d.id"
+                  (click)="removeDepenseDiverse(d)"
+                >
+                  <span *ngIf="removingDepenseDiverseId === d.id" class="spinner-border spinner-border-sm" role="status"></span>
+                  <fa-icon *ngIf="removingDepenseDiverseId !== d.id" icon="times"></fa-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- SECTION : EXECUTION SUR SITE -->
         <div *ngIf="workOrder?.id" class="cu-accordion-item" [class.open]="isPanelOpen('executionSurSite')">
           <button type="button" class="cu-accordion-header" (click)="togglePanel('executionSurSite')">
@@ -1242,7 +1299,7 @@
           <button type="button" class="cu-accordion-header" (click)="togglePanel('options')">
             <span class="cu-accordion-header-left">
               <fa-icon icon="sliders-h" class="cu-accordion-icon"></fa-icon>
-              <span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.section.options">Options</span>
+              <span jhiTranslate="gpmGatewayApp.operationsServiceWorkOrder.section.options">Frais et détails</span>
             </span>
             <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
           </button>
@@ -1708,6 +1765,139 @@
         </div>
       </ng-template>
 
+      <!-- MODAL : Equipes — Valideur & Coordinateur -->
+      <ng-template #equipesDetailsModal let-modal>
+        <div class="modal-header">
+          <h5 class="modal-title">Détails — Valideur &amp; Coordinateur</h5>
+          <button type="button" class="btn-close" (click)="modal.dismiss()"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="cu-equipes-grid cu-equipes-grid-modal">
+            <!-- En-têtes : Personne | Rôle -->
+            <div class="cu-equipes-head">
+              <div>Personne</div>
+              <div>Rôle</div>
+              <div></div>
+            </div>
+
+            <!-- VALIDEUR -->
+            <div class="cu-equipes-row">
+              <div class="cu-equipes-value">
+                <span *ngIf="!isEquipeRowEditing('valideur')">{{ selectedValideur?.nomPrenom || '—' }}</span>
+
+                <div *ngIf="isEquipeRowEditing('valideur')" class="cu-affaire-selector">
+                  <ng-select
+                    class="custom-ng-select"
+                    name="modalValideur"
+                    [items]="responsables"
+                    bindLabel="nomPrenom"
+                    [compareWith]="compareResponsable"
+                    [searchable]="true"
+                    [clearable]="true"
+                    [loading]="loadingResponsables"
+                    [disabled]="!selectedAffaire"
+                    placeholder="Rechercher un valideur..."
+                    notFoundText="Aucun valideur trouvé"
+                    loadingText="Chargement..."
+                    [ngModel]="selectedValideur"
+                    [ngModelOptions]="{ standalone: true }"
+                    (change)="onValideurSelectChange($event)"
+                  >
+                    <ng-template ng-option-tmp let-item="item">
+                      <div>{{ item.nomPrenom }}</div>
+                      <small class="text-muted" *ngIf="item.email">{{ item.email }}</small>
+                    </ng-template>
+                  </ng-select>
+                  <button
+                    type="button"
+                    class="btn-cu-affaire-modal"
+                    title="Rechercher un valideur"
+                    [disabled]="!selectedAffaire"
+                    (click)="openValideurModal()"
+                  >
+                    <fa-icon icon="search"></fa-icon>
+                  </button>
+                </div>
+              </div>
+              <div class="cu-equipes-label">Valideur</div>
+              <div class="cu-equipes-actions">
+                <button
+                  *ngIf="canWrite"
+                  type="button"
+                  class="btn-cu-row-edit"
+                  [class.active]="isEquipeRowEditing('valideur')"
+                  [title]="isEquipeRowEditing('valideur') ? 'Terminer' : 'Modifier'"
+                  (click)="toggleEquipeRowEdit('valideur')"
+                >
+                  <fa-icon [icon]="isEquipeRowEditing('valideur') ? 'check' : 'pencil-alt'"></fa-icon>
+                  <span>{{ isEquipeRowEditing('valideur') ? 'Terminer' : 'Modifier' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- COORDINATEUR -->
+            <div class="cu-equipes-row">
+              <div class="cu-equipes-value">
+                <span *ngIf="!isEquipeRowEditing('coordinateur')">{{ selectedCoordinateur?.nomPrenom || '—' }}</span>
+
+                <div *ngIf="isEquipeRowEditing('coordinateur')" class="cu-affaire-selector">
+                  <ng-select
+                    class="custom-ng-select"
+                    name="modalCoordinateur"
+                    [items]="responsables"
+                    bindLabel="nomPrenom"
+                    [compareWith]="compareResponsable"
+                    [searchable]="true"
+                    [clearable]="true"
+                    [loading]="loadingResponsables"
+                    [disabled]="!selectedAffaire"
+                    placeholder="Rechercher un coordinateur..."
+                    notFoundText="Aucun coordinateur trouvé"
+                    loadingText="Chargement..."
+                    [ngModel]="selectedCoordinateur"
+                    [ngModelOptions]="{ standalone: true }"
+                    (change)="onCoordinateurSelectChange($event)"
+                  >
+                    <ng-template ng-option-tmp let-item="item">
+                      <div>{{ item.nomPrenom }}</div>
+                      <small class="text-muted" *ngIf="item.email">{{ item.email }}</small>
+                    </ng-template>
+                  </ng-select>
+                  <button
+                    type="button"
+                    class="btn-cu-affaire-modal"
+                    title="Rechercher un coordinateur"
+                    [disabled]="!selectedAffaire"
+                    (click)="openCoordinateurModal()"
+                  >
+                    <fa-icon icon="search"></fa-icon>
+                  </button>
+                </div>
+              </div>
+              <div class="cu-equipes-label">Coordinateur</div>
+              <div class="cu-equipes-actions">
+                <button
+                  *ngIf="canWrite"
+                  type="button"
+                  class="btn-cu-row-edit"
+                  [class.active]="isEquipeRowEditing('coordinateur')"
+                  [title]="isEquipeRowEditing('coordinateur') ? 'Terminer' : 'Modifier'"
+                  (click)="toggleEquipeRowEdit('coordinateur')"
+                >
+                  <fa-icon [icon]="isEquipeRowEditing('coordinateur') ? 'check' : 'pencil-alt'"></fa-icon>
+                  <span>{{ isEquipeRowEditing('coordinateur') ? 'Terminer' : 'Modifier' }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss()">Fermer</button>
+        </div>
+      </ng-template>
+
       <!-- MODAL : Créer un ticket dans RM -->
       <ng-template #rmTicketModal let-modal>
         <div class="modal-header">
@@ -1896,6 +2086,167 @@
           <button type="button" class="btn btn-primary" [disabled]="!canCreateRmTicket || creatingRmTicket" (click)="createRmTicket()">
             <span *ngIf="creatingRmTicket" class="spinner-border spinner-border-sm me-2" role="status"></span>
             Créer un ticket dans RM
+          </button>
+        </div>
+      </ng-template>
+
+      <!-- MODAL : Nouvelle demande espèce -->
+      <ng-template #demandeEspeceModal let-modal>
+        <div class="modal-header">
+          <h5 class="modal-title"><fa-icon icon="file-invoice"></fa-icon>&nbsp;Nouvelle demande espèce</h5>
+          <button type="button" class="btn-close" [disabled]="savingDemandeEspece" (click)="modal.dismiss()"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="row">
+            <div class="col-12 mb-3">
+              <label class="form-label" for="field_demandeMontant">Montant (DT)</label>
+              <input
+                id="field_demandeMontant"
+                data-cy="demandeMontant"
+                type="number"
+                min="0"
+                step="0.001"
+                class="form-control cu-input"
+                placeholder="0.000"
+                [(ngModel)]="demandeMontant"
+                [ngModelOptions]="{ standalone: true }"
+              />
+            </div>
+
+            <div class="col-12 mb-3">
+              <label class="form-label" for="field_demandeMotif">Motif</label>
+              <ng-select
+                id="field_demandeMotif"
+                data-cy="demandeMotif"
+                name="demandeMotif"
+                class="custom-ng-select"
+                [items]="motifsDemande"
+                bindLabel="nom"
+                [compareWith]="compareMotif"
+                [searchable]="true"
+                [clearable]="true"
+                [loading]="loadingMotifsDemande"
+                placeholder="Sélectionner un motif..."
+                notFoundText="Aucun motif trouvé"
+                loadingText="Chargement..."
+                [ngModel]="selectedMotifDemande"
+                [ngModelOptions]="{ standalone: true }"
+                (change)="selectedMotifDemande = $event"
+              >
+                <ng-template ng-option-tmp let-item="item">
+                  <div>{{ item.nom }}</div>
+                  <small class="text-muted" *ngIf="item.description">{{ item.description }}</small>
+                </ng-template>
+              </ng-select>
+            </div>
+
+            <div class="col-12 mb-2">
+              <label class="form-label" for="field_demandeBeneficiaire">Bénéficiaire</label>
+
+              <div class="cu-affaire-selector">
+                <ng-select
+                  id="field_demandeBeneficiaire"
+                  data-cy="demandeBeneficiaire"
+                  name="demandeBeneficiaire"
+                  class="custom-ng-select"
+                  [items]="responsables"
+                  bindLabel="nomPrenom"
+                  [compareWith]="compareResponsable"
+                  [searchable]="true"
+                  [clearable]="true"
+                  [loading]="loadingResponsables"
+                  [disabled]="!selectedAffaire"
+                  [placeholder]="selectedAffaire ? 'Rechercher un bénéficiaire...' : 'Sélectionnez d\'abord un projet'"
+                  notFoundText="Aucun bénéficiaire trouvé"
+                  loadingText="Chargement..."
+                  [ngModel]="selectedBeneficiaireDemande"
+                  [ngModelOptions]="{ standalone: true }"
+                  (change)="onBeneficiaireSelectChange($event)"
+                >
+                  <ng-template ng-option-tmp let-item="item">
+                    <div>{{ item.nomPrenom }}</div>
+                    <small class="text-muted" *ngIf="item.email">{{ item.email }}</small>
+                  </ng-template>
+                </ng-select>
+
+                <button
+                  type="button"
+                  class="btn-cu-affaire-modal"
+                  title="Rechercher un bénéficiaire"
+                  aria-label="Rechercher un bénéficiaire"
+                  [disabled]="!selectedAffaire"
+                  (click)="openBeneficiaireModal()"
+                >
+                  <fa-icon icon="search"></fa-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div *ngIf="demandeEspeceError" class="cu-technicien-error">{{ demandeEspeceError }}</div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" [disabled]="savingDemandeEspece" (click)="modal.dismiss()">
+            Annuler
+          </button>
+          <button type="button" class="btn btn-primary" [disabled]="!canCreateDemandeEspece" (click)="createDemandeEspece()">
+            <span *ngIf="savingDemandeEspece" class="spinner-border spinner-border-sm me-2" role="status"></span>
+            {{ savingDemandeEspece ? 'Enregistrement...' : workOrder?.id ? 'Ajouter la demande' : 'Ajouter à la liste' }}
+          </button>
+        </div>
+      </ng-template>
+
+      <!-- MODAL : Nouvelle dépense diverse -->
+      <ng-template #depenseDiverseModal let-modal>
+        <div class="modal-header">
+          <h5 class="modal-title"><fa-icon icon="file-invoice"></fa-icon>&nbsp;Nouvelle dépense diverse</h5>
+          <button type="button" class="btn-close" [disabled]="savingDepenseDiverse" (click)="modal.dismiss()"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="row">
+            <div class="col-12 mb-3">
+              <label class="form-label" for="field_depenseMontant">Montant (DT)</label>
+              <input
+                id="field_depenseMontant"
+                data-cy="depenseMontant"
+                type="number"
+                min="0"
+                step="0.01"
+                class="form-control cu-input"
+                placeholder="0.00"
+                [(ngModel)]="depenseMontant"
+                [ngModelOptions]="{ standalone: true }"
+              />
+            </div>
+
+            <div class="col-12 mb-2">
+              <label class="form-label" for="field_depenseMotif">Motif</label>
+              <textarea
+                id="field_depenseMotif"
+                data-cy="depenseMotif"
+                class="form-control cu-input"
+                rows="3"
+                maxlength="255"
+                placeholder="Saisir le motif de la dépense"
+                [(ngModel)]="depenseMotif"
+                [ngModelOptions]="{ standalone: true }"
+              ></textarea>
+            </div>
+          </div>
+
+          <div *ngIf="depenseDiverseError" class="cu-technicien-error">{{ depenseDiverseError }}</div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" [disabled]="savingDepenseDiverse" (click)="modal.dismiss()">
+            Annuler
+          </button>
+          <button type="button" class="btn btn-primary" [disabled]="!canCreateDepenseDiverse" (click)="createDepenseDiverse()">
+            <span *ngIf="savingDepenseDiverse" class="spinner-border spinner-border-sm me-2" role="status"></span>
+            {{ savingDepenseDiverse ? 'Enregistrement...' : 'Ajouter la dépense' }}
           </button>
         </div>
       </ng-template>

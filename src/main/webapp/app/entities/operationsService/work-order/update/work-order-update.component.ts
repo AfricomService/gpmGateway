@@ -29,6 +29,9 @@ import { forkJoin, EMPTY } from 'rxjs';
 import { SocieteService } from 'app/entities/projectService/societe/service/societe.service';
 import { ISociete } from 'app/entities/projectService/societe/societe.model';
 
+import { DepenseDiverseService } from 'app/entities/operationsService/depense-diverse/service/depense-diverse.service';
+import { IDepenseDiverse } from 'app/entities/operationsService/depense-diverse/depense-diverse.model';
+
 import { AffaireSelectorModalComponent } from 'app/entities/financeService/bon-commande/affaire-selector-modal/affaire-selector-modal.component';
 import { SiteSelectorModalComponent } from 'app/entities/financeService/bon-commande/site-selector-modal/site-selector-modal.component';
 import { ContactSelectorModalComponent } from 'app/entities/financeService/bon-commande/contact-selector-modal/contact-selector-modal.component';
@@ -67,11 +70,25 @@ import { Authority } from 'app/config/authority.constants';
 import { DATE_TIME_FORMAT } from 'app/config/input.constants';
 import { IMission, IMissionLine } from 'app/entities/operationsService/mission/mission.model';
 import { MissionService } from 'app/entities/operationsService/mission/service/mission.service';
+import { DemandeEspeceService } from 'app/entities/operationsService/demande-espece/service/demande-espece.service';
+import { IDemandeEspece } from 'app/entities/operationsService/demande-espece/demande-espece.model';
+import { MotifDemandeEspeceService } from 'app/entities/operationsService/motif-demande-espece/service/motif-demande-espece.service';
+import { IMotifDemandeEspece } from 'app/entities/operationsService/motif-demande-espece/motif-demande-espece.model';
 
 import { NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { RmTicketService, IRmTemplate, IRmLineType, IRmFilesDefinition, IRmUser, IRmRapportRequest } from '../service/rm-ticket.service';
 
-type AccordionPanel = 'global' | 'client' | 'equipes' | 'options' | 'articlesAssocies' | 'executionSurSite' | 'remarque' | 'piecesJointes';
+type AccordionPanel =
+  | 'global'
+  | 'client'
+  | 'equipes'
+  | 'options'
+  | 'articlesAssocies'
+  | 'demandeEspece'
+  | 'depensesDiverses'
+  | 'executionSurSite'
+  | 'remarque'
+  | 'piecesJointes';
 
 // Lignes de la grille de l'accordéon Equipes (mode lecture après passage en Exécution travaux)
 type EquipeRow = 'responsable' | 'techniciens' | 'valideur' | 'coordinateur';
@@ -84,6 +101,14 @@ interface PendingPieceJointe {
 }
 
 const RM_APP_URL = 'http://www.globalgpm-tn.com';
+
+interface PendingDemandeEspece {
+  tempId: string;
+  montant: number;
+  motif: IMotifDemandeEspece;
+  beneficiaire: IContactSociete;
+}
+
 interface StatutTransition {
   event: string; // valeur de l'enum backend WorkOrderEvent
   label: string; // texte du bouton
@@ -110,9 +135,15 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   @ViewChild('clientDetailsModal') clientDetailsModal!: TemplateRef<any>;
   @ViewChild('clientCommandeDetailsModal') clientCommandeDetailsModal!: TemplateRef<any>;
 
+  @ViewChild('equipesDetailsModal') equipesDetailsModal!: TemplateRef<any>;
+
   @ViewChild('woArticleDeleteConfirmModal') woArticleDeleteConfirmModal!: TemplateRef<any>;
 
   @ViewChild('rmTicketModal') rmTicketModal!: TemplateRef<any>;
+
+  @ViewChild('demandeEspeceModal') demandeEspeceModal!: TemplateRef<any>;
+
+  @ViewChild('depenseDiverseModal') depenseDiverseModal!: TemplateRef<any>;
 
   // ================================
   // Exécution sur site — création d'un ticket dans RM
@@ -582,6 +613,25 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   private ressourceErrorTimeoutId?: ReturnType<typeof setTimeout>;
 
   // ================================
+  // Demandes espèce (création immédiate via l'API ; statut/date/workOrderId imposés par le backend)
+  // ================================
+  demandesEspece: IDemandeEspece[] = [];
+  // Demandes saisies avant l'enregistrement du work order : envoyées après sa création
+  pendingDemandesEspece: PendingDemandeEspece[] = [];
+  loadingDemandesEspece = false;
+  savingDemandeEspece = false;
+  removingDemandeEspeceId: number | null = null;
+  validatingDemandeEspeceId: number | null = null;
+  demandeEspeceError = '';
+  demandeModalRef?: NgbModalRef;
+  demandeMontant: number | null = null;
+  selectedMotifDemande: IMotifDemandeEspece | null = null;
+  motifsDemande: IMotifDemandeEspece[] = [];
+  loadingMotifsDemande = false;
+  selectedBeneficiaireDemande: IContactSociete | null = null;
+  beneficiaireNoms: { [contactId: number]: string } = {};
+
+  // ================================
   // Pièces Jointes (upload manuel) — même logique que ot-externe-update
   // ================================
   pieceJointes: IPieceJointe[] = [];
@@ -658,7 +708,10 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     protected rmTicketService: RmTicketService,
     protected societeService: SocieteService,
     protected accountService: AccountService,
-    protected missionService: MissionService
+    protected missionService: MissionService,
+    protected demandeEspeceService: DemandeEspeceService,
+    protected motifDemandeEspeceService: MotifDemandeEspeceService,
+    protected depenseDiverseService: DepenseDiverseService
   ) {}
 
   // ================================
@@ -1026,6 +1079,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.loadModelPhases();
     this.loadParametresWO();
     this.loadSocietes();
+    this.loadMotifsDemande();
     this.loadAffaires(''); // Pré-charge la liste des projets dès l'ouverture du formulaire
 
     // Si l'utilisateur modifie la période prévue, on revérifie techniciens et véhicules déjà sélectionnés
@@ -1638,6 +1692,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
         this.ensureInResponsables(this.selectedValideur);
         this.loadingResponsables = false;
         this.applyCurrentUserAsResponsableCoordinateur();
+        this.applyCurrentUserAsBeneficiaire();
       },
       error: () => {
         this.responsables = [];
@@ -2865,6 +2920,15 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.modalService.open(this.clientCommandeDetailsModal, { size: 'md', centered: true });
   }
 
+  /** Modale « Voir plus » de l'accordéon Equipes : Valideur et Coordinateur. */
+  openEquipesDetailsModal(): void {
+    this.modalService.open(this.equipesDetailsModal, {
+      size: 'xl',
+      centered: true,
+      windowClass: 'equipes-details-modal-window',
+    });
+  }
+
   // ================================
   // Modal de sélection Affaire
   // ================================
@@ -3107,6 +3171,28 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       this.articlesNeedReset = false;
     }
 
+    // Demandes espèce saisies avant l'enregistrement : créées maintenant que le WO a un id
+    let demandesEnEchec = 0;
+    this.pendingDemandesEspece.forEach(p => {
+      calls.push(
+        this.demandeEspeceService
+          .create({
+            id: null,
+            montant: p.montant,
+            motif: { id: p.motif.id, nom: p.motif.nom },
+            beneficiaireId: p.beneficiaire.id,
+            workOrderId,
+          })
+          .pipe(
+            catchError(() => {
+              demandesEnEchec++;
+              return of(null);
+            })
+          )
+      );
+    });
+    this.pendingDemandesEspece = [];
+
     // Au statut Exécution travaux, les missions suivent le responsable et les techniciens.
     // La synchro passe APRÈS les autres appels : le backend relit les techniciens en base.
     const syncMissions = this.currentStatut === StatutWO.ExecutionTravaux;
@@ -3129,6 +3215,11 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
         next: () => {
           if (syncMissions) {
             this.loadMissions(workOrderId); // les notes des nouveaux bénéficiaires deviennent saisissables
+          }
+          if (demandesEnEchec > 0) {
+            alert(
+              `${demandesEnEchec} demande(s) espèce n'ont pas pu être enregistrées. Vous pouvez les recréer depuis l'accordéon Demande espèce.`
+            );
           }
           this.uploadPendingPieceJointesThenNavigate(workOrderId);
         },
@@ -3291,7 +3382,418 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       this.loadPieceJointes(workOrder.id);
       this.loadRmRequests();
       this.loadMissions(workOrder.id);
+      this.loadDemandesEspece(workOrder.id);
+      this.loadDepensesDiverses(workOrder.id);
     }
+  }
+
+  // ================================
+  // Demande espèce
+  // ================================
+  get canCreateDemandeEspece(): boolean {
+    return (
+      this.canWrite &&
+      !this.savingDemandeEspece &&
+      this.demandeMontant !== null &&
+      this.demandeMontant > 0 &&
+      !!this.selectedMotifDemande &&
+      !!this.selectedBeneficiaireDemande
+    );
+  }
+
+  beneficiaireLabel(id?: number | null): string {
+    return id !== null && id !== undefined ? this.beneficiaireNoms[id] ?? '...' : '—';
+  }
+
+  compareMotif = (a: IMotifDemandeEspece | null, b: IMotifDemandeEspece | null): boolean => (a && b ? a.id === b.id : a === b);
+
+  private loadMotifsDemande(): void {
+    this.loadingMotifsDemande = true;
+    this.motifDemandeEspeceService.findAll().subscribe({
+      next: res => {
+        this.motifsDemande = res.body ?? [];
+        this.loadingMotifsDemande = false;
+      },
+      error: () => {
+        this.motifsDemande = [];
+        this.loadingMotifsDemande = false;
+      },
+    });
+  }
+
+  private loadDemandesEspece(workOrderId: number): void {
+    this.loadingDemandesEspece = true;
+    this.demandeEspeceService.findByWorkOrder(workOrderId).subscribe({
+      next: res => {
+        this.demandesEspece = res.body ?? [];
+        this.loadingDemandesEspece = false;
+        this.loadBeneficiaireNoms(this.demandesEspece);
+      },
+      error: () => {
+        // Inclut le 403 (ex. ROLE_CLIENT) : la liste reste vide
+        this.demandesEspece = [];
+        this.loadingDemandesEspece = false;
+      },
+    });
+  }
+
+  /** Charge les noms des bénéficiaires (une seule requête par contact, mis en cache). */
+  private loadBeneficiaireNoms(demandes: IDemandeEspece[]): void {
+    const ids = Array.from(
+      new Set(
+        demandes.map(d => d.beneficiaireId).filter((id): id is number => id !== null && id !== undefined && !this.beneficiaireNoms[id])
+      )
+    );
+
+    if (ids.length === 0) {
+      return;
+    }
+
+    forkJoin(ids.map(id => this.bonCommandeService.findResponsableById(id))).subscribe({
+      next: responses => {
+        const noms = { ...this.beneficiaireNoms };
+        responses.forEach((r, index) => {
+          noms[ids[index]] = r.body?.nomPrenom ?? `#${ids[index]}`;
+        });
+        this.beneficiaireNoms = noms;
+      },
+    });
+  }
+
+  /**
+   * Présélectionne le bénéficiaire avec le contact du user connecté (login = matricule),
+   * s'il fait partie de la liste `responsables` et si le champ est vide.
+   */
+  private applyCurrentUserAsBeneficiaire(): void {
+    if (this.selectedBeneficiaireDemande && !this.responsables.some(r => r.id === this.selectedBeneficiaireDemande!.id)) {
+      this.selectedBeneficiaireDemande = null; // l'affaire a changé : l'ancien choix n'est plus proposé
+    }
+
+    if (this.selectedBeneficiaireDemande) {
+      return;
+    }
+
+    this.accountService.identity().subscribe(account => {
+      const login = account?.login?.trim().toLowerCase();
+      if (!login || this.selectedBeneficiaireDemande) {
+        return;
+      }
+      const moi = this.responsables.find(c => (c.matricule ?? '').trim().toLowerCase() === login);
+      if (moi) {
+        this.selectedBeneficiaireDemande = moi;
+      }
+    });
+  }
+
+  onBeneficiaireSelectChange(contact: IContactSociete | null): void {
+    this.selectedBeneficiaireDemande = contact;
+    this.ensureInResponsables(contact);
+  }
+
+  openBeneficiaireModal(): void {
+    if (this.societeIdAffaire === null) {
+      return;
+    }
+
+    const modalRef = this.modalService.open(ContactSelectorModalComponent, {
+      size: 'lg',
+      centered: true,
+      backdrop: 'static',
+      windowClass: 'contact-selector-modal-window',
+    });
+
+    modalRef.componentInstance.roleCode = RESPONSABLE_ROLE_CODE;
+    modalRef.componentInstance.societeId = this.societeIdAffaire;
+    modalRef.componentInstance.societeIds = this.societeIdsTechniciens;
+    modalRef.componentInstance.modalTitle = 'Sélectionner un bénéficiaire';
+    modalRef.componentInstance.initialSelection = this.selectedBeneficiaireDemande ? [this.selectedBeneficiaireDemande] : [];
+
+    modalRef.result
+      .then((contact: IContactSociete) => {
+        if (contact) {
+          this.onBeneficiaireSelectChange(contact);
+        }
+      })
+      .catch(() => {
+        // Fermeture du modal sans sélection
+      });
+  }
+
+  /** Ouvre le modal de saisie d'une demande espèce (champs réinitialisés, bénéficiaire = utilisateur connecté si possible). */
+  openDemandeEspeceModal(): void {
+    this.demandeMontant = null;
+    this.selectedMotifDemande = null;
+    this.demandeEspeceError = '';
+
+    if (!this.selectedBeneficiaireDemande) {
+      this.applyCurrentUserAsBeneficiaire();
+    }
+
+    this.demandeModalRef = this.modalService.open(this.demandeEspeceModal, {
+      size: 'lg',
+      centered: true,
+      backdrop: 'static',
+    });
+  }
+
+  createDemandeEspece(): void {
+    if (!this.canCreateDemandeEspece) {
+      return;
+    }
+
+    const workOrderId = this.workOrder?.id;
+
+    // Work order pas encore enregistré : la demande reste en attente
+    if (workOrderId === null || workOrderId === undefined) {
+      this.stagePendingDemandeEspece();
+      this.demandeModalRef?.close();
+      return;
+    }
+
+    this.savingDemandeEspece = true;
+    this.demandeEspeceError = '';
+
+    // statut, date et ACL sont gérés par le backend ; workOrderId est revérifié côté serveur
+    const payload: IDemandeEspece = {
+      id: null,
+      montant: this.demandeMontant,
+      motif: { id: this.selectedMotifDemande!.id, nom: this.selectedMotifDemande!.nom },
+      beneficiaireId: this.selectedBeneficiaireDemande!.id,
+      workOrderId,
+    };
+
+    this.demandeEspeceService
+      .create(payload)
+      .pipe(finalize(() => (this.savingDemandeEspece = false)))
+      .subscribe({
+        next: res => {
+          this.demandeModalRef?.close();
+          const created = res.body;
+          if (created) {
+            this.demandesEspece = [created, ...this.demandesEspece];
+            this.beneficiaireNoms = {
+              ...this.beneficiaireNoms,
+              ...(created.beneficiaireId && this.selectedBeneficiaireDemande?.nomPrenom
+                ? { [created.beneficiaireId]: this.selectedBeneficiaireDemande.nomPrenom }
+                : {}),
+            };
+          }
+          this.demandeMontant = null;
+          this.selectedMotifDemande = null;
+          this.selectedBeneficiaireDemande = null;
+          this.applyCurrentUserAsBeneficiaire();
+        },
+        error: err => {
+          this.demandeEspeceError = err?.error?.detail ?? err?.error?.title ?? "Erreur lors de l'enregistrement de la demande espèce.";
+        },
+      });
+  }
+
+  private stagePendingDemandeEspece(): void {
+    this.pendingDemandesEspece = [
+      {
+        tempId: this.generateRandomId(10),
+        montant: this.demandeMontant as number,
+        motif: this.selectedMotifDemande!,
+        beneficiaire: this.selectedBeneficiaireDemande!,
+      },
+      ...this.pendingDemandesEspece,
+    ];
+
+    this.demandeMontant = null;
+    this.selectedMotifDemande = null;
+    this.selectedBeneficiaireDemande = null;
+    this.applyCurrentUserAsBeneficiaire();
+  }
+
+  removePendingDemandeEspece(tempId: string): void {
+    this.pendingDemandesEspece = this.pendingDemandesEspece.filter(p => p.tempId !== tempId);
+  }
+
+  removeDemandeEspece(demande: IDemandeEspece): void {
+    if (demande.id === null || demande.id === undefined || this.removingDemandeEspeceId !== null) {
+      return;
+    }
+
+    if (!window.confirm('Voulez-vous vraiment annuler cette demande espèce ?')) {
+      return;
+    }
+
+    const id = demande.id;
+    this.removingDemandeEspeceId = id;
+    this.demandeEspeceError = '';
+
+    this.demandeEspeceService
+      .delete(id)
+      .pipe(finalize(() => (this.removingDemandeEspeceId = null)))
+      .subscribe({
+        next: () => (this.demandesEspece = this.demandesEspece.filter(d => d.id !== id)),
+        error: err => {
+          this.demandeEspeceError = err?.error?.detail ?? err?.error?.title ?? 'Annulation impossible.';
+        },
+      });
+  }
+
+  validerDemandeEspece(demande: IDemandeEspece): void {
+    if (demande.id === null || demande.id === undefined || this.validatingDemandeEspeceId !== null) {
+      return;
+    }
+
+    if (!window.confirm('Voulez-vous vraiment valider cette demande espèce ?')) {
+      return;
+    }
+
+    const id = demande.id;
+    this.validatingDemandeEspeceId = id;
+    this.demandeEspeceError = '';
+
+    this.demandeEspeceService
+      .valider(id)
+      .pipe(finalize(() => (this.validatingDemandeEspeceId = null)))
+      .subscribe({
+        next: res => {
+          const updated = res.body;
+          if (updated) {
+            this.demandesEspece = this.demandesEspece.map(d => (d.id === id ? { ...d, statut: updated.statut } : d));
+          }
+        },
+        error: err => {
+          this.demandeEspeceError = err?.error?.detail ?? err?.error?.title ?? 'Validation impossible.';
+        },
+      });
+  }
+
+  // ================================
+  // Dépenses diverses (création immédiate via l'API ; statut/date imposés par le backend)
+  // ================================
+  depensesDiverses: IDepenseDiverse[] = [];
+  loadingDepensesDiverses = false;
+  savingDepenseDiverse = false;
+  removingDepenseDiverseId: number | null = null;
+  validatingDepenseDiverseId: number | null = null;
+  depenseDiverseError = '';
+  depenseDiverseModalRef?: NgbModalRef;
+  depenseMontant: number | null = null;
+  depenseMotif = '';
+
+  get canCreateDepenseDiverse(): boolean {
+    return this.canWrite && !this.savingDepenseDiverse && this.depenseMontant !== null && this.depenseMontant > 0;
+  }
+
+  private loadDepensesDiverses(workOrderId: number): void {
+    this.loadingDepensesDiverses = true;
+    this.depenseDiverseService.findByWorkOrder(workOrderId).subscribe({
+      next: res => {
+        this.depensesDiverses = res.body ?? [];
+        this.loadingDepensesDiverses = false;
+      },
+      error: () => {
+        // Inclut le 403 (ex. ROLE_CLIENT) : la liste reste vide
+        this.depensesDiverses = [];
+        this.loadingDepensesDiverses = false;
+      },
+    });
+  }
+
+  openDepenseDiverseModal(): void {
+    this.depenseMontant = null;
+    this.depenseMotif = '';
+    this.depenseDiverseError = '';
+
+    this.depenseDiverseModalRef = this.modalService.open(this.depenseDiverseModal, {
+      size: 'lg',
+      centered: true,
+      backdrop: 'static',
+    });
+  }
+
+  createDepenseDiverse(): void {
+    const workOrderId = this.workOrder?.id;
+
+    if (!this.canCreateDepenseDiverse || workOrderId === null || workOrderId === undefined) {
+      return;
+    }
+
+    this.savingDepenseDiverse = true;
+    this.depenseDiverseError = '';
+
+    // statut, date et ACL sont gérés par le backend
+    this.depenseDiverseService
+      .create({
+        id: null,
+        montant: this.depenseMontant,
+        motif: this.depenseMotif.trim() || null,
+        workOrderId,
+      })
+      .pipe(finalize(() => (this.savingDepenseDiverse = false)))
+      .subscribe({
+        next: res => {
+          this.depenseDiverseModalRef?.close();
+          const created = res.body;
+          if (created) {
+            this.depensesDiverses = [created, ...this.depensesDiverses];
+          }
+          this.depenseMontant = null;
+          this.depenseMotif = '';
+        },
+        error: err => {
+          this.depenseDiverseError = err?.error?.detail ?? err?.error?.title ?? "Erreur lors de l'enregistrement de la dépense.";
+        },
+      });
+  }
+
+  /** Suppression logique : le backend passe le statut à ANNULE, la dépense disparaît de la liste. */
+  removeDepenseDiverse(depense: IDepenseDiverse): void {
+    if (depense.id === null || depense.id === undefined || this.removingDepenseDiverseId !== null) {
+      return;
+    }
+
+    if (!window.confirm('Voulez-vous vraiment annuler cette dépense ?')) {
+      return;
+    }
+
+    const id = depense.id;
+    this.removingDepenseDiverseId = id;
+    this.depenseDiverseError = '';
+
+    this.depenseDiverseService
+      .delete(id)
+      .pipe(finalize(() => (this.removingDepenseDiverseId = null)))
+      .subscribe({
+        next: () => (this.depensesDiverses = this.depensesDiverses.filter(d => d.id !== id)),
+        error: err => {
+          this.depenseDiverseError = err?.error?.detail ?? err?.error?.title ?? 'Annulation impossible.';
+        },
+      });
+  }
+
+  validerDepenseDiverse(depense: IDepenseDiverse): void {
+    if (depense.id === null || depense.id === undefined || this.validatingDepenseDiverseId !== null) {
+      return;
+    }
+
+    if (!window.confirm('Voulez-vous vraiment valider cette dépense ?')) {
+      return;
+    }
+
+    const id = depense.id;
+    this.validatingDepenseDiverseId = id;
+    this.depenseDiverseError = '';
+
+    this.depenseDiverseService
+      .valider(id)
+      .pipe(finalize(() => (this.validatingDepenseDiverseId = null)))
+      .subscribe({
+        next: res => {
+          const updated = res.body;
+          if (updated) {
+            this.depensesDiverses = this.depensesDiverses.map(d => (d.id === id ? { ...d, statut: updated.statut } : d));
+          }
+        },
+        error: err => {
+          this.depenseDiverseError = err?.error?.detail ?? err?.error?.title ?? 'Validation impossible.';
+        },
+      });
   }
 
   // ================================

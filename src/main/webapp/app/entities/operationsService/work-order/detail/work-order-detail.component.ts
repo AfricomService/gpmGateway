@@ -36,6 +36,7 @@ import { IParametreWO } from 'app/entities/operationsService/parametre-wo/parame
 import { ParametreWOService } from 'app/entities/operationsService/parametre-wo/service/parametre-wo.service';
 import { StatusStep } from 'app/shared/status-stepper/status-stepper.component';
 import { StatusStepperService } from 'app/shared/status-stepper/status-stepper.service';
+import { AccountService } from 'app/core/auth/account.service';
 import { IWorkOrder } from '../work-order.model';
 import { IWoArticles } from '../wo-articles.model';
 import { WoArticlesService } from '../service/wo-articles.service';
@@ -46,6 +47,7 @@ import { WorkOrderVehiculeService } from '../service/work-order-vehicule.service
 type AccordionPanel = 'global' | 'client' | 'equipes' | 'options' | 'articlesAssocies' | 'executionSurSite' | 'remarque' | 'piecesJointes';
 
 const RM_APP_URL = 'http://www.globalgpm-tn.com';
+const ROLE_CLIENT = 'ROLE_CLIENT';
 
 interface WorkOrderArticleView {
   article: IArticle;
@@ -130,20 +132,9 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
     protected modalService: NgbModal,
     protected cdr: ChangeDetectorRef,
     protected stepperService: StatusStepperService,
-    protected rmTicketService: RmTicketService
+    protected rmTicketService: RmTicketService,
+    protected accountService: AccountService
   ) {}
-
-  get joursPrevus(): string[] {
-    return this.joursPrevusDates.map(jour => jour.format('DD/MM/YYYY'));
-  }
-
-  get nombreJoursPrevus(): number {
-    return this.joursPrevusDates.length;
-  }
-
-  totalParametre(parametre: IParametreWO): number {
-    return this.joursPrevusDates.filter((_, index) => this.isParametreChecked(index, parametre)).length;
-  }
 
   loadRmRequests(): void {
     const uniqueId = this.workOrder?.identifiantUnique;
@@ -198,6 +189,11 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
     return this.workOrder?.canWrite ?? false;
   }
 
+  /** Masque l'accordéon « Options de déplacement » pour les utilisateurs ayant le rôle ROLE_CLIENT. */
+  get canSeeOptionsDeplacement(): boolean {
+    return !this.accountService.hasAnyAuthority([ROLE_CLIENT]);
+  }
+
   get currentStatut(): string {
     return this.workOrder?.statut ?? StatutWO.Creation;
   }
@@ -224,7 +220,7 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
   }
 
   get lieuLabel(): string {
-    return this.selectedSite?.designation || this.workOrder?.lieu || '—';
+    return this.selectedSite?.designation || this.selectedSite?.code || this.workOrder?.lieu || '—';
   }
 
   get villeLabel(): string {

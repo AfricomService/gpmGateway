@@ -1,0 +1,97 @@
+<div>
+  <h2 id="page-heading" data-cy="MotifDemandeEspeceHeading">
+    <span jhiTranslate="gpmGatewayApp.operationsServiceMotifDemandeEspece.home.title">MotifDemandeEspeces</span>
+
+    <div class="d-flex justify-content-end">
+      <button class="btn btn-info me-2" (click)="load()" [disabled]="isLoading">
+        <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
+        <span jhiTranslate="gpmGatewayApp.operationsServiceMotifDemandeEspece.home.refreshListLabel">Actualiser la liste</span>
+      </button>
+
+      <button
+        id="jh-create-entity"
+        data-cy="entityCreateButton"
+        class="btn btn-primary jh-create-entity create-motif-demande-espece"
+        [routerLink]="['/motif-demande-espece/new']"
+      >
+        <fa-icon icon="plus"></fa-icon>
+        <span jhiTranslate="gpmGatewayApp.operationsServiceMotifDemandeEspece.home.createLabel">
+          Créer un nouveau Motif Demande Espece
+        </span>
+      </button>
+    </div>
+  </h2>
+
+  <jhi-alert-error></jhi-alert-error>
+
+  <jhi-alert></jhi-alert>
+
+  <div class="alert alert-warning" id="no-result" *ngIf="motifDemandeEspeces?.length === 0">
+    <span jhiTranslate="gpmGatewayApp.operationsServiceMotifDemandeEspece.home.notFound">Aucun Motif Demande Espece trouvé</span>
+  </div>
+
+  <div class="table-responsive table-entities" id="entities" *ngIf="motifDemandeEspeces && motifDemandeEspeces.length > 0">
+    <table class="table table-striped" aria-describedby="page-heading">
+      <thead>
+        <tr jhiSort [(predicate)]="predicate" [(ascending)]="ascending" (sortChange)="navigateToWithComponentValues()">
+          <th scope="col" jhiSortBy="id">
+            <div class="d-flex">
+              <span jhiTranslate="global.field.id">ID</span>
+              <fa-icon class="p-1" icon="sort"></fa-icon>
+            </div>
+          </th>
+          <th scope="col" jhiSortBy="nom">
+            <div class="d-flex">
+              <span jhiTranslate="gpmGatewayApp.operationsServiceMotifDemandeEspece.nom">Nom</span>
+              <fa-icon class="p-1" icon="sort"></fa-icon>
+            </div>
+          </th>
+          <th scope="col" jhiSortBy="description">
+            <div class="d-flex">
+              <span jhiTranslate="gpmGatewayApp.operationsServiceMotifDemandeEspece.description">Description</span>
+              <fa-icon class="p-1" icon="sort"></fa-icon>
+            </div>
+          </th>
+          <th scope="col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let motifDemandeEspece of motifDemandeEspeces; trackBy: trackId" data-cy="entityTable">
+          <td>
+            <a [routerLink]="['/motif-demande-espece', motifDemandeEspece.id, 'view']">{{ motifDemandeEspece.id }}</a>
+          </td>
+          <td>{{ motifDemandeEspece.nom }}</td>
+          <td>{{ motifDemandeEspece.description }}</td>
+          <td class="text-end">
+            <div class="btn-group">
+              <button
+                type="submit"
+                [routerLink]="['/motif-demande-espece', motifDemandeEspece.id, 'view']"
+                class="btn btn-info btn-sm"
+                data-cy="entityDetailsButton"
+              >
+                <fa-icon icon="eye"></fa-icon>
+                <span class="d-none d-md-inline" jhiTranslate="entity.action.view">Voir</span>
+              </button>
+
+              <button
+                type="submit"
+                [routerLink]="['/motif-demande-espece', motifDemandeEspece.id, 'edit']"
+                class="btn btn-primary btn-sm"
+                data-cy="entityEditButton"
+              >
+                <fa-icon icon="pencil-alt"></fa-icon>
+                <span class="d-none d-md-inline" jhiTranslate="entity.action.edit">Editer</span>
+              </button>
+
+              <button type="submit" (click)="delete(motifDemandeEspece)" class="btn btn-danger btn-sm" data-cy="entityDeleteButton">
+                <fa-icon icon="times"></fa-icon>
+                <span class="d-none d-md-inline" jhiTranslate="entity.action.delete">Supprimer</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
