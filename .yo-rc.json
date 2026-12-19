@@ -81,7 +81,8 @@
       "ModelPhaseOT",
       "ParametrageDeplacement",
       "ParametreWO",
-      "NoteFrais"
+      "NoteFrais",
+      "MotifDemandeEspece"
     ],
     "entitySuffix": "",
     "gradleEnterpriseHost": "",

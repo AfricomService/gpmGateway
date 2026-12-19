@@ -84,6 +84,14 @@ import { RouterModule } from '@angular/router';
         loadChildren: () => import('./financeService/demande-espece/demande-espece.module').then(m => m.FinanceServiceDemandeEspeceModule),
       },
       {
+        path: 'motif-demande-espece',
+        data: { pageTitle: 'gpmGatewayApp.operationsServiceMotifDemandeEspece.home.title' },
+        loadChildren: () =>
+          import('./operationsService/motif-demande-espece/motif-demande-espece.module').then(
+            m => m.OperationsServiceMotifDemandeEspeceModule
+          ),
+      },
+      {
         path: 'depense-diverse',
         data: { pageTitle: 'gpmGatewayApp.financeServiceDepenseDiverse.home.title' },
         loadChildren: () =>
