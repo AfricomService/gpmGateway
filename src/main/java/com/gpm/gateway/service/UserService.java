@@ -194,7 +194,7 @@ public class UserService {
                 Set<String> tokenAuthorities = user.getAuthorities().stream().map(Authority::getName).collect(Collectors.toSet());
                 return profileUpdate.then(syncUserAuthorities(existingUser, tokenAuthorities));
             })
-            .thenReturn(user);
+            .then(userRepository.findOneWithAuthoritiesByLogin(user.getLogin()));
     }
 
     /**
