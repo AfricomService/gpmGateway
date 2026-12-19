@@ -630,18 +630,25 @@
                 </div>
               </ng-template>
 
+              <!-- Bouton Voir plus : Valideur & Coordinateur -->
+              <div class="cu-detail-toolbar">
+                <button type="button" class="btn-cu-details" (click)="openEquipesDetailsModal()">
+                  <fa-icon icon="ellipsis-h"></fa-icon>&nbsp;Voir plus
+                </button>
+              </div>
+
+              <!-- En-têtes : Personne | Rôle | Note mission -->
               <div class="cu-equipes-head">
-                <div>Rôle</div>
                 <div>Personne</div>
+                <div>Rôle</div>
                 <div>Note mission</div>
                 <div></div>
               </div>
 
               <!-- RESPONSABLE MISSION -->
               <div class="cu-equipes-row">
-                <div class="cu-equipes-label">Responsable mission</div>
                 <div class="cu-equipes-value">
-                  <span *ngIf="!isEquipeRowEditing('responsable')">{{ selectedResponsable?.nomPrenom || '—' }}</span>
+                  <div class="cu-equipes-line" *ngIf="!isEquipeRowEditing('responsable')">{{ selectedResponsable?.nomPrenom || '—' }}</div>
 
                   <div *ngIf="isEquipeRowEditing('responsable')" class="cu-affaire-selector">
                     <ng-select
@@ -678,10 +685,11 @@
                   </div>
                   <div *ngIf="responsableError" class="cu-technicien-error">{{ responsableError }}</div>
                 </div>
+                <div class="cu-equipes-label">Responsable mission</div>
                 <div class="cu-equipes-note-cell">
-                  <ng-container *ngIf="selectedResponsable && !isEquipeRowEditing('responsable')">
+                  <div class="cu-equipes-line" *ngIf="selectedResponsable && !isEquipeRowEditing('responsable')">
                     <ng-container *ngTemplateOutlet="noteInput; context: { $implicit: selectedResponsable }"></ng-container>
-                  </ng-container>
+                  </div>
                 </div>
                 <div class="cu-equipes-actions">
                   <button
@@ -693,17 +701,17 @@
                     (click)="toggleEquipeRowEdit('responsable')"
                   >
                     <fa-icon [icon]="isEquipeRowEditing('responsable') ? 'check' : 'pencil-alt'"></fa-icon>
+                    <span>{{ isEquipeRowEditing('responsable') ? 'Terminer' : 'Modifier' }}</span>
                   </button>
                 </div>
               </div>
 
               <!-- TECHNICIENS -->
               <div class="cu-equipes-row">
-                <div class="cu-equipes-label">Techniciens</div>
                 <div class="cu-equipes-value">
                   <ng-container *ngIf="!isEquipeRowEditing('techniciens')">
                     <div class="cu-equipes-line" *ngFor="let t of selectedTechniciens">{{ t.nomPrenom }}</div>
-                    <span *ngIf="selectedTechniciens.length === 0">—</span>
+                    <div class="cu-equipes-line" *ngIf="selectedTechniciens.length === 0">—</div>
                   </ng-container>
 
                   <ng-container *ngIf="isEquipeRowEditing('techniciens')">
@@ -745,6 +753,7 @@
                     <div *ngIf="technicienError" class="cu-technicien-error">{{ technicienError }}</div>
                   </ng-container>
                 </div>
+                <div class="cu-equipes-label">Techniciens</div>
                 <div class="cu-equipes-note-cell">
                   <ng-container *ngIf="!isEquipeRowEditing('techniciens')">
                     <div class="cu-equipes-line" *ngFor="let t of selectedTechniciens">
@@ -762,116 +771,7 @@
                     (click)="toggleEquipeRowEdit('techniciens')"
                   >
                     <fa-icon [icon]="isEquipeRowEditing('techniciens') ? 'check' : 'pencil-alt'"></fa-icon>
-                  </button>
-                </div>
-              </div>
-
-              <!-- VALIDEUR -->
-              <div class="cu-equipes-row">
-                <div class="cu-equipes-label">Valideur</div>
-                <div class="cu-equipes-value">
-                  <span *ngIf="!isEquipeRowEditing('valideur')">{{ selectedValideur?.nomPrenom || '—' }}</span>
-
-                  <div *ngIf="isEquipeRowEditing('valideur')" class="cu-affaire-selector">
-                    <ng-select
-                      class="custom-ng-select"
-                      name="gridValideur"
-                      [items]="responsables"
-                      bindLabel="nomPrenom"
-                      [compareWith]="compareResponsable"
-                      [searchable]="true"
-                      [clearable]="true"
-                      [loading]="loadingResponsables"
-                      [disabled]="!selectedAffaire"
-                      placeholder="Rechercher un valideur..."
-                      notFoundText="Aucun valideur trouvé"
-                      loadingText="Chargement..."
-                      [ngModel]="selectedValideur"
-                      [ngModelOptions]="{ standalone: true }"
-                      (change)="onValideurSelectChange($event)"
-                    >
-                      <ng-template ng-option-tmp let-item="item">
-                        <div>{{ item.nomPrenom }}</div>
-                        <small class="text-muted" *ngIf="item.email">{{ item.email }}</small>
-                      </ng-template>
-                    </ng-select>
-                    <button
-                      type="button"
-                      class="btn-cu-affaire-modal"
-                      title="Rechercher un valideur"
-                      [disabled]="!selectedAffaire"
-                      (click)="openValideurModal()"
-                    >
-                      <fa-icon icon="search"></fa-icon>
-                    </button>
-                  </div>
-                </div>
-                <div></div>
-                <div class="cu-equipes-actions">
-                  <button
-                    *ngIf="canWrite"
-                    type="button"
-                    class="btn-cu-row-edit"
-                    [class.active]="isEquipeRowEditing('valideur')"
-                    [title]="isEquipeRowEditing('valideur') ? 'Terminer' : 'Modifier'"
-                    (click)="toggleEquipeRowEdit('valideur')"
-                  >
-                    <fa-icon [icon]="isEquipeRowEditing('valideur') ? 'check' : 'pencil-alt'"></fa-icon>
-                  </button>
-                </div>
-              </div>
-
-              <!-- COORDINATEUR -->
-              <div class="cu-equipes-row">
-                <div class="cu-equipes-label">Coordinateur</div>
-                <div class="cu-equipes-value">
-                  <span *ngIf="!isEquipeRowEditing('coordinateur')">{{ selectedCoordinateur?.nomPrenom || '—' }}</span>
-
-                  <div *ngIf="isEquipeRowEditing('coordinateur')" class="cu-affaire-selector">
-                    <ng-select
-                      class="custom-ng-select"
-                      name="gridCoordinateur"
-                      [items]="responsables"
-                      bindLabel="nomPrenom"
-                      [compareWith]="compareResponsable"
-                      [searchable]="true"
-                      [clearable]="true"
-                      [loading]="loadingResponsables"
-                      [disabled]="!selectedAffaire"
-                      placeholder="Rechercher un coordinateur..."
-                      notFoundText="Aucun coordinateur trouvé"
-                      loadingText="Chargement..."
-                      [ngModel]="selectedCoordinateur"
-                      [ngModelOptions]="{ standalone: true }"
-                      (change)="onCoordinateurSelectChange($event)"
-                    >
-                      <ng-template ng-option-tmp let-item="item">
-                        <div>{{ item.nomPrenom }}</div>
-                        <small class="text-muted" *ngIf="item.email">{{ item.email }}</small>
-                      </ng-template>
-                    </ng-select>
-                    <button
-                      type="button"
-                      class="btn-cu-affaire-modal"
-                      title="Rechercher un coordinateur"
-                      [disabled]="!selectedAffaire"
-                      (click)="openCoordinateurModal()"
-                    >
-                      <fa-icon icon="search"></fa-icon>
-                    </button>
-                  </div>
-                </div>
-                <div></div>
-                <div class="cu-equipes-actions">
-                  <button
-                    *ngIf="canWrite"
-                    type="button"
-                    class="btn-cu-row-edit"
-                    [class.active]="isEquipeRowEditing('coordinateur')"
-                    [title]="isEquipeRowEditing('coordinateur') ? 'Terminer' : 'Modifier'"
-                    (click)="toggleEquipeRowEdit('coordinateur')"
-                  >
-                    <fa-icon [icon]="isEquipeRowEditing('coordinateur') ? 'check' : 'pencil-alt'"></fa-icon>
+                    <span>{{ isEquipeRowEditing('techniciens') ? 'Terminer' : 'Modifier' }}</span>
                   </button>
                 </div>
               </div>
@@ -1862,6 +1762,139 @@
         </div>
         <div class="modal-footer">
           <button class="btn btn-outline-secondary" (click)="modal.dismiss()">Fermer</button>
+        </div>
+      </ng-template>
+
+      <!-- MODAL : Equipes — Valideur & Coordinateur -->
+      <ng-template #equipesDetailsModal let-modal>
+        <div class="modal-header">
+          <h5 class="modal-title">Détails — Valideur &amp; Coordinateur</h5>
+          <button type="button" class="btn-close" (click)="modal.dismiss()"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="cu-equipes-grid cu-equipes-grid-modal">
+            <!-- En-têtes : Personne | Rôle -->
+            <div class="cu-equipes-head">
+              <div>Personne</div>
+              <div>Rôle</div>
+              <div></div>
+            </div>
+
+            <!-- VALIDEUR -->
+            <div class="cu-equipes-row">
+              <div class="cu-equipes-value">
+                <span *ngIf="!isEquipeRowEditing('valideur')">{{ selectedValideur?.nomPrenom || '—' }}</span>
+
+                <div *ngIf="isEquipeRowEditing('valideur')" class="cu-affaire-selector">
+                  <ng-select
+                    class="custom-ng-select"
+                    name="modalValideur"
+                    [items]="responsables"
+                    bindLabel="nomPrenom"
+                    [compareWith]="compareResponsable"
+                    [searchable]="true"
+                    [clearable]="true"
+                    [loading]="loadingResponsables"
+                    [disabled]="!selectedAffaire"
+                    placeholder="Rechercher un valideur..."
+                    notFoundText="Aucun valideur trouvé"
+                    loadingText="Chargement..."
+                    [ngModel]="selectedValideur"
+                    [ngModelOptions]="{ standalone: true }"
+                    (change)="onValideurSelectChange($event)"
+                  >
+                    <ng-template ng-option-tmp let-item="item">
+                      <div>{{ item.nomPrenom }}</div>
+                      <small class="text-muted" *ngIf="item.email">{{ item.email }}</small>
+                    </ng-template>
+                  </ng-select>
+                  <button
+                    type="button"
+                    class="btn-cu-affaire-modal"
+                    title="Rechercher un valideur"
+                    [disabled]="!selectedAffaire"
+                    (click)="openValideurModal()"
+                  >
+                    <fa-icon icon="search"></fa-icon>
+                  </button>
+                </div>
+              </div>
+              <div class="cu-equipes-label">Valideur</div>
+              <div class="cu-equipes-actions">
+                <button
+                  *ngIf="canWrite"
+                  type="button"
+                  class="btn-cu-row-edit"
+                  [class.active]="isEquipeRowEditing('valideur')"
+                  [title]="isEquipeRowEditing('valideur') ? 'Terminer' : 'Modifier'"
+                  (click)="toggleEquipeRowEdit('valideur')"
+                >
+                  <fa-icon [icon]="isEquipeRowEditing('valideur') ? 'check' : 'pencil-alt'"></fa-icon>
+                  <span>{{ isEquipeRowEditing('valideur') ? 'Terminer' : 'Modifier' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- COORDINATEUR -->
+            <div class="cu-equipes-row">
+              <div class="cu-equipes-value">
+                <span *ngIf="!isEquipeRowEditing('coordinateur')">{{ selectedCoordinateur?.nomPrenom || '—' }}</span>
+
+                <div *ngIf="isEquipeRowEditing('coordinateur')" class="cu-affaire-selector">
+                  <ng-select
+                    class="custom-ng-select"
+                    name="modalCoordinateur"
+                    [items]="responsables"
+                    bindLabel="nomPrenom"
+                    [compareWith]="compareResponsable"
+                    [searchable]="true"
+                    [clearable]="true"
+                    [loading]="loadingResponsables"
+                    [disabled]="!selectedAffaire"
+                    placeholder="Rechercher un coordinateur..."
+                    notFoundText="Aucun coordinateur trouvé"
+                    loadingText="Chargement..."
+                    [ngModel]="selectedCoordinateur"
+                    [ngModelOptions]="{ standalone: true }"
+                    (change)="onCoordinateurSelectChange($event)"
+                  >
+                    <ng-template ng-option-tmp let-item="item">
+                      <div>{{ item.nomPrenom }}</div>
+                      <small class="text-muted" *ngIf="item.email">{{ item.email }}</small>
+                    </ng-template>
+                  </ng-select>
+                  <button
+                    type="button"
+                    class="btn-cu-affaire-modal"
+                    title="Rechercher un coordinateur"
+                    [disabled]="!selectedAffaire"
+                    (click)="openCoordinateurModal()"
+                  >
+                    <fa-icon icon="search"></fa-icon>
+                  </button>
+                </div>
+              </div>
+              <div class="cu-equipes-label">Coordinateur</div>
+              <div class="cu-equipes-actions">
+                <button
+                  *ngIf="canWrite"
+                  type="button"
+                  class="btn-cu-row-edit"
+                  [class.active]="isEquipeRowEditing('coordinateur')"
+                  [title]="isEquipeRowEditing('coordinateur') ? 'Terminer' : 'Modifier'"
+                  (click)="toggleEquipeRowEdit('coordinateur')"
+                >
+                  <fa-icon [icon]="isEquipeRowEditing('coordinateur') ? 'check' : 'pencil-alt'"></fa-icon>
+                  <span>{{ isEquipeRowEditing('coordinateur') ? 'Terminer' : 'Modifier' }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss()">Fermer</button>
         </div>
       </ng-template>
 

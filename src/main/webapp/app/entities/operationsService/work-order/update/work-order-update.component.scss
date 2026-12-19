@@ -1125,9 +1125,18 @@ textarea.cu-input {
 .cu-equipes-head,
 .cu-equipes-row {
   display: grid;
-  grid-template-columns: 220px 1fr 160px 44px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 160px 120px;
   align-items: center;
   gap: 1rem;
+}
+
+// Le conteneur du responsable doit aussi avoir la hauteur de ligne standard
+.cu-equipes-row .cu-equipes-note-cell:empty {
+  min-height: 50px;
+}
+
+.cu-equipes-head > div:nth-child(3) {
+  text-align: center;
 }
 
 .cu-equipes-head {
@@ -1233,21 +1242,45 @@ textarea.cu-input {
 .cu-equipes-line {
   display: flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 50px; // même hauteur pour les noms ET les notes
+}
+
+// Cellule Note : même largeur que la colonne (160px), contenu centré
+.cu-equipes-note-cell {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  .cu-equipes-line {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 .cu-equipes-note-wrap {
+  position: relative;
+  width: 120px;
   display: flex;
   flex-direction: column;
+  align-items: center;
 }
 
+// Le message d'erreur ne décale plus les lignes : il est positionné sous l'input
 .cu-equipes-note-error {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 150px;
+  text-align: center;
   color: #c0362c;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  line-height: 1.2;
-  margin-top: 0.25rem;
-  max-width: 150px;
+  line-height: 1.1;
+  margin-top: 1px;
+  z-index: 1;
 }
 
 .cu-equipes-note {
@@ -1263,16 +1296,19 @@ textarea.cu-input {
 }
 
 .btn-cu-row-edit {
-  width: 34px;
   height: 34px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
+  gap: 0.4rem;
+  padding: 0 0.75rem;
   border: 1px solid var(--cp-border);
   border-radius: 8px;
   background: var(--cp-surface);
   color: var(--cp-accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
   transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 
   &:hover,
@@ -1289,7 +1325,12 @@ textarea.cu-input {
   }
 
   .cu-equipes-row {
-    grid-template-columns: 1fr 44px;
+    grid-template-columns: 1fr auto;
+
+    .cu-equipes-actions {
+      grid-column: 2;
+      grid-row: 1;
+    }
 
     .cu-equipes-label,
     .cu-equipes-note-cell {
@@ -1319,5 +1360,54 @@ textarea.cu-input {
   &:disabled {
     opacity: 0.55;
     cursor: default;
+  }
+}
+// ===== Modale Equipes : Valideur & Coordinateur =====
+::ng-deep .equipes-details-modal-window {
+  --cp-accent: #2f6fed;
+  --cp-accent-hover: #4f86f2;
+  --cp-accent-light: #e8f0fe;
+  --cp-accent-soft: rgba(47, 111, 237, 0.1);
+  --cp-text: #1a2233;
+  --cp-text-muted: #5b6475;
+  --cp-border: #e9ecf2;
+  --cp-surface: #ffffff;
+  --cp-surface-hover: #f4f6fa;
+  --cp-radius: 10px;
+
+  .modal-dialog {
+    max-width: 1000px;
+  }
+
+  // Évite que la liste déroulante soit coupée par le corps de la modale
+  .modal-body {
+    overflow: visible;
+    min-height: 340px;
+  }
+
+  // Laisse de la place à la liste déroulante et aux noms longs
+  .ng-dropdown-panel {
+    min-width: 320px;
+  }
+
+  .ng-dropdown-panel .ng-dropdown-panel-items {
+    max-height: 240px;
+  }
+
+  .ng-option {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 1100px) {
+  ::ng-deep .equipes-details-modal-window .modal-dialog {
+    max-width: 95vw;
+  }
+}
+// Grille de la modale : Personne | Rôle | bouton (pas de colonne Note)
+.cu-equipes-grid-modal {
+  .cu-equipes-head,
+  .cu-equipes-row {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) 130px;
   }
 }

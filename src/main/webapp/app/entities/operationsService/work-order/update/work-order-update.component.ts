@@ -135,6 +135,8 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   @ViewChild('clientDetailsModal') clientDetailsModal!: TemplateRef<any>;
   @ViewChild('clientCommandeDetailsModal') clientCommandeDetailsModal!: TemplateRef<any>;
 
+  @ViewChild('equipesDetailsModal') equipesDetailsModal!: TemplateRef<any>;
+
   @ViewChild('woArticleDeleteConfirmModal') woArticleDeleteConfirmModal!: TemplateRef<any>;
 
   @ViewChild('rmTicketModal') rmTicketModal!: TemplateRef<any>;
@@ -2916,6 +2918,15 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
 
   openClientCommandeDetailsModal(): void {
     this.modalService.open(this.clientCommandeDetailsModal, { size: 'md', centered: true });
+  }
+
+  /** Modale « Voir plus » de l'accordéon Equipes : Valideur et Coordinateur. */
+  openEquipesDetailsModal(): void {
+    this.modalService.open(this.equipesDetailsModal, {
+      size: 'xl',
+      centered: true,
+      windowClass: 'equipes-details-modal-window',
+    });
   }
 
   // ================================
