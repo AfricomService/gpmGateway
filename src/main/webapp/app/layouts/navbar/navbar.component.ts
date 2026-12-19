@@ -64,8 +64,7 @@ export class NavbarComponent implements OnInit {
   }
 
   get displayName(): string {
-    const fullName = [this.account?.firstName, this.account?.lastName].filter(Boolean).join(' ').trim();
-    return fullName || this.account?.login || '';
+    return `${this.account?.firstName ?? ''} ${this.account?.lastName ?? ''}`.trim();
   }
 
   /** Vrai si l'utilisateur a le rôle CLIENT et n'est pas admin */
