@@ -286,12 +286,23 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
       return;
     }
     this.isEditMode = !this.isEditMode;
+
+    // Ancien OT sans date : proposer la date d'aujourd'hui
+    const dateDebut = this.editForm.controls.dateDebut;
+    if (this.isEditMode && !dateDebut.value) {
+      dateDebut.setValue(dayjs().format('YYYY-MM-DD'));
+      dateDebut.markAsDirty();
+    }
+  }
+
+  private refreshStepper(): void {
+    void Promise.resolve().then(() => this.stepperService.show(this.statutSteps, this.currentStatut));
   }
 
   ngOnInit(): void {
     // Cycle de vie affiché sous le breadcrumb (rendu par MainComponent)
-    this.stepperService.show(this.statutSteps, this.currentStatut);
-    this.editForm.get('statut')?.valueChanges.subscribe(() => this.stepperService.show(this.statutSteps, this.currentStatut));
+    this.refreshStepper();
+    this.editForm.get('statut')?.valueChanges.subscribe(() => this.refreshStepper());
 
     this.loadResponsables();
     this.loadAffaires(''); // Pré-charge la liste des projets dès l'ouverture du formulaire
@@ -415,6 +426,12 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
     const otExterneId = this.editForm.get('id')?.value as number | null | undefined;
 
     if (otExterneId === null || otExterneId === undefined || !next) {
+      return;
+    }
+
+    if (this.isEditMode && this.editForm.dirty && this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      alert('Veuillez remplir les champs obligatoires avant de changer le statut.');
       return;
     }
 
@@ -1144,6 +1161,7 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
     this.isEditMode = false;
     this.editForm.markAsPristine();
     if (this.isExistingOt()) {
+      this.otExterne = otExterne!;
       this.phasesArticlesEditMode = false;
     }
 
@@ -1184,9 +1202,7 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
 
   private persistPendingOtArticlesThenNavigate(otExterneId: number): void {
     if (this.pendingOtArticles.length === 0) {
-      this.router.navigate(['../', otExterneId, 'edit'], {
-        relativeTo: this.activatedRoute,
-      });
+      this.router.navigate([OT_EXTERNES_LIST_URL, otExterneId, 'edit']);
       return;
     }
 
@@ -1205,15 +1221,11 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
     forkJoin(creates).subscribe({
       next: () => {
         this.pendingOtArticles = [];
-        this.router.navigate(['../', otExterneId, 'edit'], {
-          relativeTo: this.activatedRoute,
-        });
+        this.router.navigate([OT_EXTERNES_LIST_URL, otExterneId, 'edit']);
       },
       error: () => {
         alert("Certains articles n'ont pas pu être associés. Vous pouvez réessayer depuis l'accordéon Modèle OT et phases.");
-        this.router.navigate(['../', otExterneId, 'edit'], {
-          relativeTo: this.activatedRoute,
-        });
+        this.router.navigate([OT_EXTERNES_LIST_URL, otExterneId, 'edit']);
       },
     });
   }
