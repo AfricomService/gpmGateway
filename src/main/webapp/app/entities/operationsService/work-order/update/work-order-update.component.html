@@ -214,6 +214,13 @@
                   [ngModelOptions]="{ standalone: true }"
                   (change)="onPhaseOtsSelectChange($event)"
                 >
+                  <ng-template ng-label-tmp let-item="item" let-clear="clear">
+                    <span class="ng-value-icon left" (click)="clear(item)" aria-hidden="true" *ngIf="canWrite">×</span>
+                    <span class="ng-value-label">
+                      {{ item.nom }}
+                      <small class="text-warning fw-bold ms-1" *ngIf="replanifiedPhaseIds.has(item.id)">(Replanifiée)</small>
+                    </span>
+                  </ng-template>
                   <ng-template ng-option-tmp let-item="item">
                     <div>{{ item.nom }}</div>
                     <small class="text-muted" *ngIf="item.description">{{ item.description }}</small>

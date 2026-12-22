@@ -3,7 +3,7 @@ import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { ApplicationConfigService } from 'app/core/config/application-config.service';
-import { IWorkOrderPhaseOt } from '../work-order-phase-ot.model';
+import { IOtExternePhaseLock, IWorkOrderPhaseOt } from '../work-order-phase-ot.model';
 
 @Injectable({ providedIn: 'root' })
 export class WorkOrderPhaseOtService {
@@ -38,5 +38,19 @@ export class WorkOrderPhaseOtService {
       { otExterneId, phaseOtIds },
       { observe: 'response' }
     );
+  }
+
+  findLocksByOtExterne(otExterneId: number): Observable<HttpResponse<IOtExternePhaseLock[]>> {
+    return this.http.get<IOtExternePhaseLock[]>(`${this.resourceUrl}/by-ot-externe/${otExterneId}/locks`, {
+      observe: 'response',
+    });
+  }
+
+  replanifierPhase(otExterneId: number, phaseOtId: number): Observable<HttpResponse<{}>> {
+    const params = new HttpParams().set('otExterneId', otExterneId.toString()).set('phaseOtId', phaseOtId.toString());
+    return this.http.post(`${this.resourceUrl}/replanifier`, null, {
+      params,
+      observe: 'response',
+    });
   }
 }

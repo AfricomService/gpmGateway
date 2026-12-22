@@ -44,9 +44,11 @@ import { OtArticlesService } from '../ot-articles.service';
 import { ArticleService } from '../../../projectService/article/service/article.service';
 import { ArticleAffectationResult, ArticleSelectorModalComponent } from '../../../projectService/article/article-selector-modal.component';
 
-// ── NEW : droits + statut ─────────────────────────────────────────
+// ── NEW : droits + statut + replanification phases ──────────────────────────
 import { Authority } from 'app/config/authority.constants';
 import { AccountService } from 'app/core/auth/account.service';
+import { IOtExternePhaseLock } from 'app/entities/operationsService/work-order/work-order-phase-ot.model';
+import { WorkOrderPhaseOtService } from 'app/entities/operationsService/work-order/service/work-order-phase-ot.service';
 
 type ModeCreation = 'MODELE' | 'LIBRE';
 type AccordionPanel = 'global' | 'mode' | 'modele' | 'client' | 'piecesJointes';
@@ -106,6 +108,11 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
   loadingOtArticles = false;
 
   pendingOtArticles: PendingOtArticle[] = [];
+
+  phaseLocksByPhaseId: { [phaseOtId: number]: IOtExternePhaseLock } = {};
+  loadingPhaseLocks = false;
+  replanifyingPhaseId: number | null = null;
+  replanifierError = '';
 
   isSaving = false;
   otExterne: IOtExterne | null = null;
@@ -250,7 +257,8 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
     protected otArticlesService: OtArticlesService,
     protected articleService: ArticleService,
     protected accountService: AccountService,
-    protected stepperService: StatusStepperService
+    protected stepperService: StatusStepperService,
+    protected workOrderPhaseOtService: WorkOrderPhaseOtService
   ) {}
 
   // ================================
@@ -279,6 +287,10 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
   // Phases / articles : modifiables seulement en mode édition + droit d'écriture + bascule "Modifier" activée
   get canEditPhasesArticles(): boolean {
     return this.isEditMode && this.canWrite && this.phasesArticlesEditMode;
+  }
+
+  get canReplanifier(): boolean {
+    return this.isExisting && (this.canWrite || this.accountService.hasAnyAuthority(Authority.ADMIN));
   }
 
   toggleEditMode(): void {
@@ -1289,6 +1301,7 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
     if (otExterne.id !== null && otExterne.id !== undefined) {
       this.loadModelePhases(otExterne.modeleOtId!); // <-- add
       this.loadOtArticles(otExterne.id); // <-- add
+      this.loadPhaseLocks(otExterne.id);
       this.loadAutresResponsables(otExterne.id);
       this.loadPieceJointes(otExterne.id);
     }
@@ -1310,6 +1323,57 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
         },
       });
     }
+  }
+
+  loadPhaseLocks(otExterneId: number): void {
+    this.loadingPhaseLocks = true;
+    this.replanifierError = '';
+    this.workOrderPhaseOtService.findLocksByOtExterne(otExterneId).subscribe({
+      next: res => {
+        const map: { [phaseOtId: number]: IOtExternePhaseLock } = {};
+        for (const lock of res.body ?? []) {
+          map[lock.phaseOtId] = lock;
+        }
+        this.phaseLocksByPhaseId = map;
+        this.loadingPhaseLocks = false;
+      },
+      error: () => {
+        this.phaseLocksByPhaseId = {};
+        this.loadingPhaseLocks = false;
+      },
+    });
+  }
+
+  replanifierPhase(phase: IPhaseOt): void {
+    const otExterneId = this.otExterne?.id;
+    const lock = this.phaseLocksByPhaseId[phase.id];
+    if (!otExterneId || !lock || this.replanifyingPhaseId !== null) {
+      return;
+    }
+
+    const woLabel = lock.workOrderIdentifiantUnique || `WO #${lock.workOrderId}`;
+    const ok = window.confirm(
+      `Voulez-vous replanifier la phase « ${
+        phase.nom ?? '#' + phase.id
+      } » (actuellement affectée à ${woLabel}) afin qu'elle redevienne disponible pour un autre WorkOrder ?`
+    );
+    if (!ok) {
+      return;
+    }
+
+    this.replanifyingPhaseId = phase.id;
+    this.replanifierError = '';
+
+    this.workOrderPhaseOtService.replanifierPhase(otExterneId, phase.id).subscribe({
+      next: () => {
+        this.replanifyingPhaseId = null;
+        this.loadPhaseLocks(otExterneId);
+      },
+      error: err => {
+        this.replanifyingPhaseId = null;
+        this.replanifierError = err?.error?.detail ?? err?.error?.title ?? 'Impossible de replanifier cette phase.';
+      },
+    });
   }
 
   // ================================

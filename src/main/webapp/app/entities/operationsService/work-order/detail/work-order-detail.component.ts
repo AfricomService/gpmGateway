@@ -86,6 +86,7 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
   selectedSite: ISite | null = null;
   selectedOtExterne: IOtExterne | null = null;
   selectedPhaseOts: IPhaseOt[] = [];
+  replanifiedPhaseIds = new Set<number>();
   selectedBonCommande: IBonCommande | null = null;
 
   selectedResponsable: IContactSociete | null = null;
@@ -476,7 +477,11 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
   private loadPhaseOts(workOrderId: number): void {
     this.workOrderPhaseOtService.findByWorkOrder(workOrderId).subscribe({
       next: res => {
-        const phaseIds = (res.body ?? []).map(l => l.phaseOtId).filter((id): id is number => id !== null && id !== undefined);
+        const links = res.body ?? [];
+        this.replanifiedPhaseIds = new Set(
+          links.filter(l => l.replanifiee && l.phaseOtId !== null && l.phaseOtId !== undefined).map(l => l.phaseOtId as number)
+        );
+        const phaseIds = links.map(l => l.phaseOtId).filter((id): id is number => id !== null && id !== undefined);
         if (phaseIds.length === 0) {
           this.selectedPhaseOts = [];
           return;
@@ -493,6 +498,7 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
         });
       },
       error: () => {
+        this.replanifiedPhaseIds = new Set<number>();
         this.selectedPhaseOts = [];
       },
     });

@@ -556,6 +556,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   // ================================
   availablePhaseOts: IPhaseOt[] = [];
   selectedPhaseOts: IPhaseOt[] = [];
+  replanifiedPhaseIds = new Set<number>();
   loadingPhaseOts = false;
   phaseOtError = '';
   private phaseOtsLoadSeq = 0;
@@ -1940,6 +1941,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.phaseOtsLoadSeq++;
     this.availablePhaseOts = [];
     this.selectedPhaseOts = [];
+    this.replanifiedPhaseIds = new Set<number>();
     this.loadingPhaseOts = false;
     this.phaseOtError = '';
   }
@@ -1991,6 +1993,9 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.workOrderPhaseOtService.findByWorkOrder(workOrderId).subscribe({
       next: res => {
         const links = res.body ?? [];
+        this.replanifiedPhaseIds = new Set(
+          links.filter(l => l.replanifiee && l.phaseOtId !== null && l.phaseOtId !== undefined).map(l => l.phaseOtId as number)
+        );
         const phaseIds = links.map(l => l.phaseOtId).filter((id): id is number => id !== null && id !== undefined);
         if (phaseIds.length === 0) {
           this.selectedPhaseOts = [];
@@ -2011,6 +2016,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
         });
       },
       error: () => {
+        this.replanifiedPhaseIds = new Set<number>();
         this.selectedPhaseOts = [];
       },
     });

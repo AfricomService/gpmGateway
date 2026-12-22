@@ -67,7 +67,10 @@
                 <label class="form-label">Motif</label>
                 <div class="form-control cu-input" style="min-height: 38px; height: auto">
                   <span *ngIf="selectedPhaseOts.length === 0" class="text-muted">—</span>
-                  <div *ngFor="let phase of selectedPhaseOts">{{ phase.nom }}</div>
+                  <div *ngFor="let phase of selectedPhaseOts">
+                    {{ phase.nom }}
+                    <span class="badge bg-warning text-dark ms-2" *ngIf="replanifiedPhaseIds.has(phase.id)">Replanifiée</span>
+                  </div>
                 </div>
               </div>
             </div>

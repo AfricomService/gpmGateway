@@ -478,18 +478,44 @@
                   Ce modèle ne contient aucune phase.
                 </div>
 
+                <div *ngIf="replanifierError" class="alert alert-danger py-2 mb-2">{{ replanifierError }}</div>
+
                 <ol *ngIf="!loadingModelePhases && selectedModelePhases.length > 0" class="cu-phase-list">
                   <li *ngFor="let phase of selectedModelePhases" style="margin-bottom: 14px">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap">
                       <div>
                         <strong>{{ phase.nom }}</strong>
                         <span *ngIf="phase.duree"> — {{ phase.duree }} j</span>
                         <span *ngIf="phase.bloquante" class="badge bg-danger ms-2">Bloquante</span>
+                        <ng-container *ngIf="isExistingOt()">
+                          <ng-container *ngIf="phaseLocksByPhaseId[phase.id] as lock; else phaseDisponibleUpdate">
+                            <span class="badge bg-warning text-dark ms-2">
+                              Affectée à {{ lock.workOrderIdentifiantUnique || 'WO #' + lock.workOrderId }}
+                              <ng-container *ngIf="lock.workOrderStatut">({{ lock.workOrderStatut }})</ng-container>
+                            </span>
+                          </ng-container>
+                          <ng-template #phaseDisponibleUpdate>
+                            <span class="badge bg-success ms-2">Disponible</span>
+                          </ng-template>
+                        </ng-container>
                         <p *ngIf="phase.description" class="text-muted mb-0" style="font-size: 12px">{{ phase.description }}</p>
                       </div>
-                      <button *ngIf="canEditPhasesArticles" type="button" class="btn-cu-add" (click)="openArticleModal(phase)">
-                        <fa-icon icon="plus"></fa-icon>&nbsp;Ajouter Article
-                      </button>
+                      <div style="display: flex; align-items: center; gap: 8px">
+                        <button
+                          *ngIf="isExistingOt() && phaseLocksByPhaseId[phase.id] && canReplanifier"
+                          type="button"
+                          class="btn btn-sm btn-outline-warning"
+                          [disabled]="replanifyingPhaseId === phase.id"
+                          (click)="replanifierPhase(phase)"
+                        >
+                          <fa-icon icon="sync"></fa-icon>&nbsp;{{
+                            replanifyingPhaseId === phase.id ? 'Replanification...' : 'Re planifier'
+                          }}
+                        </button>
+                        <button *ngIf="canEditPhasesArticles" type="button" class="btn-cu-add" (click)="openArticleModal(phase)">
+                          <fa-icon icon="plus"></fa-icon>&nbsp;Ajouter Article
+                        </button>
+                      </div>
                     </div>
 
                     <!-- Articles déjà persistés (mode édition) -->
