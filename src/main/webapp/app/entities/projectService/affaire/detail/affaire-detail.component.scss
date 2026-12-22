@@ -1,52 +1,246 @@
-body {
-  background-color: #f8fafc;
+.affaire-view-page {
+  --cp-accent: #2f6fed;
+  --cp-accent-soft: rgba(47, 111, 237, 0.1);
+  --cp-text: #1a2233;
+  --cp-text-muted: #5b6475;
+  --cp-border: #e9ecf2;
+  --cp-surface: #ffffff;
+  --cp-surface-hover: #f4f6fa;
+
+  padding: 0.5rem 1rem 1rem;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  color: var(--cp-text);
 }
 
-.accordion-item {
-  overflow: hidden;
+/* ============ TOOLBARS ============ */
+.cu-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  background: var(--cp-surface-hover);
+  border: 1px solid var(--cp-border);
+  border-radius: 12px;
+  padding: 0.3rem 0.75rem;
+  margin-bottom: 0.6rem;
+  box-shadow: 0 4px 14px -10px rgba(26, 34, 51, 0.15);
 }
 
-.accordion-button {
+.cu-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.cu-page-title-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.cu-page-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.cu-page-subtitle {
+  font-size: 0.78rem;
+  color: var(--cp-text-muted);
+}
+
+.cu-badge-id,
+.cu-accordion-count,
+.cu-chip {
+  background: var(--cp-accent-soft);
+  color: var(--cp-accent);
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.btn-cu-edit {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: var(--cp-accent-soft);
+  color: var(--cp-accent);
+
+  &:hover {
+    background: var(--cp-accent);
+    color: #ffffff;
+  }
+}
+
+.btn-cu-back {
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--cp-border);
+  background: var(--cp-surface);
+  color: var(--cp-text-muted);
   font-weight: 600;
-  background: #ffffff;
-  box-shadow: none;
+  font-size: 0.8rem;
+
+  &:hover {
+    border-color: var(--cp-accent);
+    color: var(--cp-text);
+  }
 }
 
-.accordion-button:not(.collapsed) {
-  background: #f8fafc;
-  color: #2563eb;
+.cu-statut-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  background: var(--cp-accent-soft);
+  font-size: 0.82rem;
 }
 
-.accordion-body {
-  background: #ffffff;
+/* ============ ACCORDÉON ============ */
+.cu-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
 }
 
-.table tr {
-  transition: all 0.2s ease;
+.cu-accordion-item {
+  background: var(--cp-surface);
+  border: 1px solid var(--cp-border);
+  border-radius: 14px;
+
+  &.open {
+    border-color: var(--cp-accent);
+    box-shadow: 0 10px 24px -18px rgba(47, 111, 237, 0.5);
+
+    .cu-accordion-chevron {
+      transform: rotate(180deg);
+      color: var(--cp-accent);
+    }
+  }
 }
 
-.table tr:hover {
-  background-color: #f8fafc;
+.cu-accordion-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: none;
+  border-radius: 14px;
+  background: var(--cp-surface);
+  padding: 0.65rem 1rem;
+
+  &:hover {
+    background: var(--cp-surface-hover);
+  }
 }
 
-.table-responsive {
-  border-radius: 0.5rem;
-  overflow: hidden;
+.cu-accordion-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--cp-text);
+  text-align: left;
 }
 
-.table th {
-  border-top: none;
-  font-weight: 600;
-  background-color: #f8f9fa;
+.cu-accordion-icon {
+  color: var(--cp-accent);
 }
 
-.hover-row:hover {
-  background-color: #f1f3f5;
-  transition: background-color 0.2s ease-in-out;
+.cu-accordion-chevron {
+  color: var(--cp-text-muted);
+  transition: transform 0.25s ease;
 }
 
-.badge {
-  padding: 6px 10px;
+.cu-accordion-body {
+  padding: 0.85rem 1rem;
+  border-top: 1px dashed var(--cp-border);
+}
+
+/* ============ CHAMPS EN LECTURE SEULE ============ */
+.cu-label {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--cp-text-muted);
+}
+
+.cu-field {
+  min-height: 40px;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--cp-border);
   border-radius: 10px;
-  font-weight: 500;
+  background: var(--cp-surface-hover);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.cu-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ============ LISTES ============ */
+.cu-item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cu-item-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--cp-border);
+  border-radius: 10px;
+  background: var(--cp-surface-hover);
+  color: var(--cp-text);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+button.cu-item-card:hover {
+  border-color: var(--cp-accent);
+}
+
+.cu-item-sub {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--cp-text-muted);
+}
+
+.cu-qty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 0.82rem;
+  color: var(--cp-text-muted);
+
+  strong {
+    color: var(--cp-text);
+  }
+}
+
+.cu-empty {
+  text-align: center;
+  padding: 1rem 0;
+  color: var(--cp-text-muted);
+  font-size: 0.88rem;
 }

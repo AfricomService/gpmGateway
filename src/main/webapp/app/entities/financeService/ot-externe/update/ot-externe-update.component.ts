@@ -44,9 +44,11 @@ import { OtArticlesService } from '../ot-articles.service';
 import { ArticleService } from '../../../projectService/article/service/article.service';
 import { ArticleAffectationResult, ArticleSelectorModalComponent } from '../../../projectService/article/article-selector-modal.component';
 
-// ── NEW : droits + statut ─────────────────────────────────────────
+// ── NEW : droits + statut + replanification phases ──────────────────────────
 import { Authority } from 'app/config/authority.constants';
 import { AccountService } from 'app/core/auth/account.service';
+import { IOtExternePhaseLock } from 'app/entities/operationsService/work-order/work-order-phase-ot.model';
+import { WorkOrderPhaseOtService } from 'app/entities/operationsService/work-order/service/work-order-phase-ot.service';
 
 type ModeCreation = 'MODELE' | 'LIBRE';
 type AccordionPanel = 'global' | 'mode' | 'modele' | 'client' | 'piecesJointes';
@@ -68,7 +70,7 @@ interface IStatutTransition {
 const AFFAIRE_STATUT = 'ExecutionDesTravaux';
 const AFFAIRE_PAGE_SIZE = 15;
 const RESPONSABLE_ROLE_CODE = 'MANAGER';
-const BON_COMMANDE_STATUT = 'ACTIF';
+const BON_COMMANDE_STATUT = 'ExecutionDesTravaux';
 
 // ── NEW : route de la liste des OT externes (redirection après changement de statut) ──
 // ⚠️ À vérifier : doit correspondre à la route de la liste dans ton routing.
@@ -106,6 +108,11 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
   loadingOtArticles = false;
 
   pendingOtArticles: PendingOtArticle[] = [];
+
+  phaseLocksByPhaseId: { [phaseOtId: number]: IOtExternePhaseLock } = {};
+  loadingPhaseLocks = false;
+  replanifyingPhaseId: number | null = null;
+  replanifierError = '';
 
   isSaving = false;
   otExterne: IOtExterne | null = null;
@@ -250,7 +257,8 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
     protected otArticlesService: OtArticlesService,
     protected articleService: ArticleService,
     protected accountService: AccountService,
-    protected stepperService: StatusStepperService
+    protected stepperService: StatusStepperService,
+    protected workOrderPhaseOtService: WorkOrderPhaseOtService
   ) {}
 
   // ================================
@@ -281,17 +289,32 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
     return this.isEditMode && this.canWrite && this.phasesArticlesEditMode;
   }
 
+  get canReplanifier(): boolean {
+    return this.isExisting && (this.canWrite || this.accountService.hasAnyAuthority(Authority.ADMIN));
+  }
+
   toggleEditMode(): void {
     if (!this.canWrite) {
       return;
     }
     this.isEditMode = !this.isEditMode;
+
+    // Ancien OT sans date : proposer la date d'aujourd'hui
+    const dateDebut = this.editForm.controls.dateDebut;
+    if (this.isEditMode && !dateDebut.value) {
+      dateDebut.setValue(dayjs().format('YYYY-MM-DD'));
+      dateDebut.markAsDirty();
+    }
+  }
+
+  private refreshStepper(): void {
+    void Promise.resolve().then(() => this.stepperService.show(this.statutSteps, this.currentStatut));
   }
 
   ngOnInit(): void {
     // Cycle de vie affiché sous le breadcrumb (rendu par MainComponent)
-    this.stepperService.show(this.statutSteps, this.currentStatut);
-    this.editForm.get('statut')?.valueChanges.subscribe(() => this.stepperService.show(this.statutSteps, this.currentStatut));
+    this.refreshStepper();
+    this.editForm.get('statut')?.valueChanges.subscribe(() => this.refreshStepper());
 
     this.loadResponsables();
     this.loadAffaires(''); // Pré-charge la liste des projets dès l'ouverture du formulaire
@@ -415,6 +438,12 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
     const otExterneId = this.editForm.get('id')?.value as number | null | undefined;
 
     if (otExterneId === null || otExterneId === undefined || !next) {
+      return;
+    }
+
+    if (this.isEditMode && this.editForm.dirty && this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      alert('Veuillez remplir les champs obligatoires avant de changer le statut.');
       return;
     }
 
@@ -1144,6 +1173,7 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
     this.isEditMode = false;
     this.editForm.markAsPristine();
     if (this.isExistingOt()) {
+      this.otExterne = otExterne!;
       this.phasesArticlesEditMode = false;
     }
 
@@ -1184,9 +1214,7 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
 
   private persistPendingOtArticlesThenNavigate(otExterneId: number): void {
     if (this.pendingOtArticles.length === 0) {
-      this.router.navigate(['../', otExterneId, 'edit'], {
-        relativeTo: this.activatedRoute,
-      });
+      this.router.navigate([OT_EXTERNES_LIST_URL, otExterneId, 'edit']);
       return;
     }
 
@@ -1205,15 +1233,11 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
     forkJoin(creates).subscribe({
       next: () => {
         this.pendingOtArticles = [];
-        this.router.navigate(['../', otExterneId, 'edit'], {
-          relativeTo: this.activatedRoute,
-        });
+        this.router.navigate([OT_EXTERNES_LIST_URL, otExterneId, 'edit']);
       },
       error: () => {
         alert("Certains articles n'ont pas pu être associés. Vous pouvez réessayer depuis l'accordéon Modèle OT et phases.");
-        this.router.navigate(['../', otExterneId, 'edit'], {
-          relativeTo: this.activatedRoute,
-        });
+        this.router.navigate([OT_EXTERNES_LIST_URL, otExterneId, 'edit']);
       },
     });
   }
@@ -1277,6 +1301,7 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
     if (otExterne.id !== null && otExterne.id !== undefined) {
       this.loadModelePhases(otExterne.modeleOtId!); // <-- add
       this.loadOtArticles(otExterne.id); // <-- add
+      this.loadPhaseLocks(otExterne.id);
       this.loadAutresResponsables(otExterne.id);
       this.loadPieceJointes(otExterne.id);
     }
@@ -1298,6 +1323,57 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
         },
       });
     }
+  }
+
+  loadPhaseLocks(otExterneId: number): void {
+    this.loadingPhaseLocks = true;
+    this.replanifierError = '';
+    this.workOrderPhaseOtService.findLocksByOtExterne(otExterneId).subscribe({
+      next: res => {
+        const map: { [phaseOtId: number]: IOtExternePhaseLock } = {};
+        for (const lock of res.body ?? []) {
+          map[lock.phaseOtId] = lock;
+        }
+        this.phaseLocksByPhaseId = map;
+        this.loadingPhaseLocks = false;
+      },
+      error: () => {
+        this.phaseLocksByPhaseId = {};
+        this.loadingPhaseLocks = false;
+      },
+    });
+  }
+
+  replanifierPhase(phase: IPhaseOt): void {
+    const otExterneId = this.otExterne?.id;
+    const lock = this.phaseLocksByPhaseId[phase.id];
+    if (!otExterneId || !lock || this.replanifyingPhaseId !== null) {
+      return;
+    }
+
+    const woLabel = lock.workOrderIdentifiantUnique || `WO #${lock.workOrderId}`;
+    const ok = window.confirm(
+      `Voulez-vous replanifier la phase « ${
+        phase.nom ?? '#' + phase.id
+      } » (actuellement affectée à ${woLabel}) afin qu'elle redevienne disponible pour un autre WorkOrder ?`
+    );
+    if (!ok) {
+      return;
+    }
+
+    this.replanifyingPhaseId = phase.id;
+    this.replanifierError = '';
+
+    this.workOrderPhaseOtService.replanifierPhase(otExterneId, phase.id).subscribe({
+      next: () => {
+        this.replanifyingPhaseId = null;
+        this.loadPhaseLocks(otExterneId);
+      },
+      error: err => {
+        this.replanifyingPhaseId = null;
+        this.replanifierError = err?.error?.detail ?? err?.error?.title ?? 'Impossible de replanifier cette phase.';
+      },
+    });
   }
 
   // ================================

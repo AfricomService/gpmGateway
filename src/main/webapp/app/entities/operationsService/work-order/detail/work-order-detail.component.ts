@@ -25,8 +25,8 @@ import { IVehicule } from 'app/entities/projectService/vehicule/vehicule.model';
 import { VehiculeService } from 'app/entities/projectService/vehicule/service/vehicule.service';
 import { IBonCommande } from 'app/entities/financeService/bon-commande/bon-commande.model';
 import { BonCommandeService } from 'app/entities/financeService/bon-commande/service/bon-commande.service';
-import { IModelPhaseOT } from 'app/entities/financeService/model-phase-ot/model-phase-ot.model';
-import { ModelPhaseOTService } from 'app/entities/financeService/model-phase-ot/service/model-phase-ot.service';
+import { IPhaseOt } from 'app/entities/financeService/phase-ot/phase-ot.model';
+import { PhaseOtService } from 'app/entities/financeService/phase-ot/service/phase-ot.service';
 import { IOtExterne } from 'app/entities/financeService/ot-externe/ot-externe.model';
 import { OtExterneService } from 'app/entities/financeService/ot-externe/service/ot-externe.service';
 import { IMission } from 'app/entities/operationsService/mission/mission.model';
@@ -40,6 +40,7 @@ import { AccountService } from 'app/core/auth/account.service';
 import { IWorkOrder } from '../work-order.model';
 import { IWoArticles } from '../wo-articles.model';
 import { WoArticlesService } from '../service/wo-articles.service';
+import { WorkOrderPhaseOtService } from '../service/work-order-phase-ot.service';
 import { WorkOrderRessourceService } from '../service/work-order-ressource.service';
 import { WorkOrderTechniciensService } from '../service/work-order-techniciens.service';
 import { WorkOrderVehiculeService } from '../service/work-order-vehicule.service';
@@ -84,7 +85,8 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
   selectedClientCommandeInfo: IClient | null = null;
   selectedSite: ISite | null = null;
   selectedOtExterne: IOtExterne | null = null;
-  selectedModelPhase: IModelPhaseOT | null = null;
+  selectedPhaseOts: IPhaseOt[] = [];
+  replanifiedPhaseIds = new Set<number>();
   selectedBonCommande: IBonCommande | null = null;
 
   selectedResponsable: IContactSociete | null = null;
@@ -115,7 +117,8 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
     protected siteService: SiteService,
     protected societeService: SocieteService,
     protected otExterneService: OtExterneService,
-    protected modelPhaseOTService: ModelPhaseOTService,
+    protected phaseOtService: PhaseOtService,
+    protected workOrderPhaseOtService: WorkOrderPhaseOtService,
     protected bonCommandeService: BonCommandeService,
     protected workOrderTechniciensService: WorkOrderTechniciensService,
     protected vehiculeService: VehiculeService,
@@ -407,14 +410,6 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
       this.otExterneService.find(Number(workOrder.otExterneId)).subscribe({
         next: res => {
           this.selectedOtExterne = res.body ?? null;
-          if (this.selectedOtExterne?.modeleOtId) {
-            this.modelPhaseOTService.find(this.selectedOtExterne.modeleOtId).subscribe({
-              next: mpRes => {
-                this.selectedModelPhase = mpRes.body ?? null;
-                this.cdr.detectChanges();
-              },
-            });
-          }
           this.cdr.detectChanges();
         },
         error: () => (this.selectedOtExterne = null),
@@ -467,6 +462,7 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
     }
 
     if (workOrder.id !== null && workOrder.id !== undefined) {
+      this.loadPhaseOts(workOrder.id);
       this.loadTechniciens(workOrder.id);
       this.loadVehicules(workOrder.id);
       this.loadRessources(workOrder.id);
@@ -476,6 +472,36 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
       this.loadPieceJointes(workOrder.id);
       this.loadRmRequests();
     }
+  }
+
+  private loadPhaseOts(workOrderId: number): void {
+    this.workOrderPhaseOtService.findByWorkOrder(workOrderId).subscribe({
+      next: res => {
+        const links = res.body ?? [];
+        this.replanifiedPhaseIds = new Set(
+          links.filter(l => l.replanifiee && l.phaseOtId !== null && l.phaseOtId !== undefined).map(l => l.phaseOtId as number)
+        );
+        const phaseIds = links.map(l => l.phaseOtId).filter((id): id is number => id !== null && id !== undefined);
+        if (phaseIds.length === 0) {
+          this.selectedPhaseOts = [];
+          return;
+        }
+        this.phaseOtService.findByIds(phaseIds).subscribe({
+          next: phasesRes => {
+            const byId = new Map((phasesRes.body ?? []).map(p => [p.id, p]));
+            this.selectedPhaseOts = phaseIds.map(id => byId.get(id)).filter((p): p is IPhaseOt => !!p);
+            this.cdr.detectChanges();
+          },
+          error: () => {
+            this.selectedPhaseOts = [];
+          },
+        });
+      },
+      error: () => {
+        this.replanifiedPhaseIds = new Set<number>();
+        this.selectedPhaseOts = [];
+      },
+    });
   }
 
   private loadTechniciens(workOrderId: number): void {

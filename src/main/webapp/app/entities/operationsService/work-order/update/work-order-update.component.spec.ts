@@ -8,6 +8,9 @@ import { of, Subject, from } from 'rxjs';
 
 import { WorkOrderFormService } from './work-order-form.service';
 import { WorkOrderService } from '../service/work-order.service';
+import { WorkOrderPhaseOtService } from '../service/work-order-phase-ot.service';
+import { OtExterneService } from 'app/entities/financeService/ot-externe/service/ot-externe.service';
+import { PhaseOtService } from 'app/entities/financeService/phase-ot/service/phase-ot.service';
 import { IWorkOrder } from '../work-order.model';
 import { AccountService } from 'app/core/auth/account.service';
 import { Authority } from 'app/config/authority.constants';
@@ -210,6 +213,53 @@ describe('WorkOrder Management Update Component', () => {
       expect(navigateSpy).not.toHaveBeenCalled();
       expect(comp.availableTransitions.map(t => t.event)).toEqual(['REACTIVATE']);
       expect(accountService.hasAnyAuthority).toHaveBeenCalledWith([Authority.ADMIN, Authority.CAN_ACTIVATE_WO]);
+    });
+  });
+
+  describe('Motif (PhaseOt) selection by OtExterne', () => {
+    it('Should load available PhaseOts excluding phases locked by other active WorkOrders', () => {
+      const otExterneService = TestBed.inject(OtExterneService);
+      const workOrderPhaseOtService = TestBed.inject(WorkOrderPhaseOtService);
+
+      jest.spyOn(otExterneService, 'findPhases').mockReturnValue(
+        of(
+          new HttpResponse({
+            body: [
+              { id: 1, nom: 'Phase 1' },
+              { id: 2, nom: 'Phase 2' },
+              { id: 3, nom: 'Phase 3' },
+            ],
+          })
+        )
+      );
+      jest.spyOn(workOrderPhaseOtService, 'findUsedPhaseIds').mockReturnValue(of(new HttpResponse({ body: [2] })));
+
+      comp.selectedPhaseOts = [{ id: 99, nom: 'Old' }];
+      comp.onOtExterneSelectChange({ id: 50, reference: 'OT-0050-26' } as any);
+
+      expect(otExterneService.findPhases).toHaveBeenCalledWith(50);
+      expect(workOrderPhaseOtService.findUsedPhaseIds).toHaveBeenCalledWith(50, null);
+      expect(comp.selectedPhaseOts).toEqual([]);
+      expect(comp.availablePhaseOts.map(p => p.id)).toEqual([1, 3]);
+    });
+
+    it('Should restore persisted PhaseOts when loading an existing WorkOrder', () => {
+      const workOrderPhaseOtService = TestBed.inject(WorkOrderPhaseOtService);
+      const phaseOtService = TestBed.inject(PhaseOtService);
+
+      jest
+        .spyOn(workOrderPhaseOtService, 'findByWorkOrder')
+        .mockReturnValue(of(new HttpResponse({ body: [{ id: 1, workOrderId: 456, otExterneId: 50, phaseOtId: 3 }] })));
+      jest.spyOn(phaseOtService, 'findByIds').mockReturnValue(of(new HttpResponse({ body: [{ id: 3, nom: 'Phase 3' }] })));
+
+      const workOrder: IWorkOrder = { id: 456, otExterneId: 50, canWrite: true };
+      activatedRoute.data = of({ workOrder });
+      comp.ngOnInit();
+
+      expect(workOrderPhaseOtService.findByWorkOrder).toHaveBeenCalledWith(456);
+      expect(phaseOtService.findByIds).toHaveBeenCalledWith([3]);
+      expect(comp.selectedPhaseOts.map(p => p.id)).toEqual([3]);
+      expect(comp.availablePhaseOts.map(p => p.id)).toContain(3);
     });
   });
 });

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import dayjs from 'dayjs/esm';
@@ -57,6 +57,14 @@ export class PhaseOtService {
     return this.http
       .get<RestPhaseOt>(`${this.resourceUrl}/${id}`, { observe: 'response' })
       .pipe(map(res => this.convertResponseFromServer(res)));
+  }
+
+  findByIds(ids: number[]): Observable<EntityArrayResponseType> {
+    let params = new HttpParams();
+    ids.forEach(id => (params = params.append('ids', id.toString())));
+    return this.http
+      .get<RestPhaseOt[]>(`${this.resourceUrl}/by-ids`, { params, observe: 'response' })
+      .pipe(map(res => this.convertResponseArrayFromServer(res)));
   }
 
   query(req?: any): Observable<EntityArrayResponseType> {

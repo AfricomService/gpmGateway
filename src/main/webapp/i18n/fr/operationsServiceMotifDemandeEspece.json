@@ -16,7 +16,8 @@
       },
       "id": "ID",
       "nom": "Nom",
-      "description": "Description"
+      "description": "Description",
+      "category": "Catégorie"
     }
   },
   "operationsServiceApp": {

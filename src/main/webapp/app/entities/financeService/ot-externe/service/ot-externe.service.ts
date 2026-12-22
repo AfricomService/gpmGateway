@@ -8,9 +8,7 @@ import { isPresent } from 'app/core/util/operators';
 import { ApplicationConfigService } from 'app/core/config/application-config.service';
 import { createRequestOption } from 'app/core/request/request-util';
 import { IOtExterne, NewOtExterne } from '../ot-externe.model';
-
-// dateDebut est une date "pure" (pas d'heure), au format attendu par le backend (LocalDate).
-const DATE_FORMAT = 'YYYY-MM-DD';
+import { IPhaseOt } from '../../phase-ot/phase-ot.model';
 
 export type PartialUpdateOtExterne = Partial<IOtExterne> & Pick<IOtExterne, 'id'>;
 
@@ -82,6 +80,17 @@ export class OtExterneService {
       .pipe(map(res => this.convertResponseArrayFromServer(res)));
   }
 
+  findByAffaire(affaireId: number, req?: any): Observable<EntityArrayResponseType> {
+    const options = createRequestOption(req);
+    return this.http
+      .get<RestOtExterne[]>(`${this.resourceUrl}/by-affaire/${affaireId}`, { params: options, observe: 'response' })
+      .pipe(map(res => this.convertResponseArrayFromServer(res)));
+  }
+
+  findPhases(otExterneId: number): Observable<HttpResponse<IPhaseOt[]>> {
+    return this.http.get<IPhaseOt[]>(`${this.resourceUrl}/${otExterneId}/phases`, { observe: 'response' });
+  }
+
   delete(id: number): Observable<HttpResponse<{}>> {
     return this.http.delete(`${this.resourceUrl}/${id}`, { observe: 'response' });
   }
@@ -139,7 +148,7 @@ export class OtExterneService {
       ...otExterne,
       createdAt: otExterne.createdAt?.toJSON() ?? null,
       updatedAt: otExterne.updatedAt?.toJSON() ?? null,
-      dateDebut: otExterne.dateDebut ? otExterne.dateDebut.format(DATE_FORMAT) : null,
+      dateDebut: otExterne.dateDebut?.toJSON() ?? null,
     };
   }
 
@@ -148,7 +157,7 @@ export class OtExterneService {
       ...restOtExterne,
       createdAt: restOtExterne.createdAt ? dayjs(restOtExterne.createdAt) : undefined,
       updatedAt: restOtExterne.updatedAt ? dayjs(restOtExterne.updatedAt) : undefined,
-      dateDebut: restOtExterne.dateDebut ? dayjs(restOtExterne.dateDebut, DATE_FORMAT) : undefined,
+      dateDebut: restOtExterne.dateDebut ? dayjs(restOtExterne.dateDebut) : undefined,
     };
   }
 

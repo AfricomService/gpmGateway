@@ -80,7 +80,9 @@ export class OtExterneFormService {
       }),
       clientId: new FormControl(otExterneRawValue.clientId),
       lieu: new FormControl(otExterneRawValue.lieu),
-      dateDebut: new FormControl(otExterneRawValue.dateDebut),
+      dateDebut: new FormControl(otExterneRawValue.dateDebut, {
+        validators: [Validators.required],
+      }),
       responsableId: new FormControl(otExterneRawValue.responsableId, {
         validators: [Validators.required],
       }),
@@ -140,7 +142,8 @@ export class OtExterneFormService {
       ...rawOtExterne,
       createdAt: dayjs(rawOtExterne.createdAt, DATE_TIME_FORMAT),
       updatedAt: dayjs(rawOtExterne.updatedAt, DATE_TIME_FORMAT),
-      dateDebut: rawOtExterne.dateDebut ? dayjs(rawOtExterne.dateDebut, DATE_FORMAT) : undefined,
+      // midi : évite un changement de jour lié au fuseau horaire
+      dateDebut: rawOtExterne.dateDebut ? dayjs(rawOtExterne.dateDebut, DATE_FORMAT).hour(12) : undefined,
     };
   }
 
