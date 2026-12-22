@@ -20,6 +20,7 @@ type MotifDemandeEspeceFormGroupContent = {
   id: FormControl<IMotifDemandeEspece['id'] | NewMotifDemandeEspece['id']>;
   nom: FormControl<IMotifDemandeEspece['nom']>;
   description: FormControl<IMotifDemandeEspece['description']>;
+  category: FormControl<IMotifDemandeEspece['category']>;
 };
 
 export type MotifDemandeEspeceFormGroup = FormGroup<MotifDemandeEspeceFormGroupContent>;
@@ -43,6 +44,7 @@ export class MotifDemandeEspeceFormService {
         validators: [Validators.required],
       }),
       description: new FormControl(motifDemandeEspeceRawValue.description),
+      category: new FormControl(motifDemandeEspeceRawValue.category),
     });
   }
 

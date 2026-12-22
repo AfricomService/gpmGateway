@@ -3411,11 +3411,14 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.loadingMotifsDemande = true;
     this.motifDemandeEspeceService.findAll().subscribe({
       next: res => {
-        this.motifsDemande = res.body ?? [];
+        const motifs = res.body ?? [];
+        this.motifsDemande = motifs.filter(m => m.category === 'Demande Espece');
+        this.motifsDepense = motifs.filter(m => m.category === 'Depense Diverse');
         this.loadingMotifsDemande = false;
       },
       error: () => {
         this.motifsDemande = [];
+        this.motifsDepense = [];
         this.loadingMotifsDemande = false;
       },
     });
@@ -3438,7 +3441,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   }
 
   /** Charge les noms des bénéficiaires (une seule requête par contact, mis en cache). */
-  private loadBeneficiaireNoms(demandes: IDemandeEspece[]): void {
+  private loadBeneficiaireNoms(demandes: { beneficiaireId?: number | null }[]): void {
     const ids = Array.from(
       new Set(
         demandes.map(d => d.beneficiaireId).filter((id): id is number => id !== null && id !== undefined && !this.beneficiaireNoms[id])
@@ -3674,10 +3677,61 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   depenseDiverseError = '';
   depenseDiverseModalRef?: NgbModalRef;
   depenseMontant: number | null = null;
-  depenseMotif = '';
+  motifsDepense: IMotifDemandeEspece[] = [];
+  selectedMotifDepense: IMotifDemandeEspece | null = null;
+  selectedBeneficiaireDepense: IContactSociete | null = null;
 
   get canCreateDepenseDiverse(): boolean {
-    return this.canWrite && !this.savingDepenseDiverse && this.depenseMontant !== null && this.depenseMontant > 0;
+    return (
+      this.canWrite &&
+      !this.savingDepenseDiverse &&
+      this.depenseMontant !== null &&
+      this.depenseMontant > 0 &&
+      !!this.selectedMotifDepense &&
+      !!this.selectedBeneficiaireDepense
+    );
+  }
+
+  onBeneficiaireDepenseChange(contact: IContactSociete | null): void {
+    this.selectedBeneficiaireDepense = contact;
+    this.ensureInResponsables(contact);
+  }
+
+  openBeneficiaireDepenseModal(): void {
+    if (this.societeIdAffaire === null) {
+      return;
+    }
+
+    const modalRef = this.modalService.open(ContactSelectorModalComponent, {
+      size: 'lg',
+      centered: true,
+      backdrop: 'static',
+      windowClass: 'contact-selector-modal-window',
+    });
+
+    modalRef.componentInstance.roleCode = RESPONSABLE_ROLE_CODE;
+    modalRef.componentInstance.societeId = this.societeIdAffaire;
+    modalRef.componentInstance.societeIds = this.societeIdsTechniciens;
+    modalRef.componentInstance.modalTitle = 'Sélectionner un bénéficiaire';
+    modalRef.componentInstance.initialSelection = this.selectedBeneficiaireDepense ? [this.selectedBeneficiaireDepense] : [];
+
+    modalRef.result
+      .then((contact: IContactSociete) => {
+        if (contact) {
+          this.onBeneficiaireDepenseChange(contact);
+        }
+      })
+      .catch(() => {});
+  }
+
+  /** Présélectionne l'utilisateur connecté s'il figure dans la liste. */
+  private preselectBeneficiaireDepense(): void {
+    this.accountService.identity().subscribe(account => {
+      const login = account?.login?.trim().toLowerCase();
+      if (login && !this.selectedBeneficiaireDepense) {
+        this.selectedBeneficiaireDepense = this.responsables.find(c => (c.matricule ?? '').trim().toLowerCase() === login) ?? null;
+      }
+    });
   }
 
   private loadDepensesDiverses(workOrderId: number): void {
@@ -3686,6 +3740,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       next: res => {
         this.depensesDiverses = res.body ?? [];
         this.loadingDepensesDiverses = false;
+        this.loadBeneficiaireNoms(this.depensesDiverses);
       },
       error: () => {
         // Inclut le 403 (ex. ROLE_CLIENT) : la liste reste vide
@@ -3697,8 +3752,10 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
 
   openDepenseDiverseModal(): void {
     this.depenseMontant = null;
-    this.depenseMotif = '';
+    this.selectedMotifDepense = null;
+    this.selectedBeneficiaireDepense = null;
     this.depenseDiverseError = '';
+    this.preselectBeneficiaireDepense();
 
     this.depenseDiverseModalRef = this.modalService.open(this.depenseDiverseModal, {
       size: 'lg',
@@ -3722,7 +3779,8 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       .create({
         id: null,
         montant: this.depenseMontant,
-        motif: this.depenseMotif.trim() || null,
+        motif: { id: this.selectedMotifDepense!.id, nom: this.selectedMotifDepense!.nom },
+        beneficiaireId: this.selectedBeneficiaireDepense!.id,
         workOrderId,
       })
       .pipe(finalize(() => (this.savingDepenseDiverse = false)))
@@ -3732,9 +3790,11 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
           const created = res.body;
           if (created) {
             this.depensesDiverses = [created, ...this.depensesDiverses];
+            this.loadBeneficiaireNoms([created]);
           }
           this.depenseMontant = null;
-          this.depenseMotif = '';
+          this.selectedMotifDepense = null;
+          this.selectedBeneficiaireDepense = null;
         },
         error: err => {
           this.depenseDiverseError = err?.error?.detail ?? err?.error?.title ?? "Erreur lors de l'enregistrement de la dépense.";

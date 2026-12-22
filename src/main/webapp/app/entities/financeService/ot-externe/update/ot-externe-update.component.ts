@@ -68,7 +68,7 @@ interface IStatutTransition {
 const AFFAIRE_STATUT = 'ExecutionDesTravaux';
 const AFFAIRE_PAGE_SIZE = 15;
 const RESPONSABLE_ROLE_CODE = 'MANAGER';
-const BON_COMMANDE_STATUT = 'ACTIF';
+const BON_COMMANDE_STATUT = 'ExecutionDesTravaux';
 
 // ── NEW : route de la liste des OT externes (redirection après changement de statut) ──
 // ⚠️ À vérifier : doit correspondre à la route de la liste dans ton routing.

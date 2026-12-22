@@ -1186,10 +1186,10 @@
               <div class="cu-item-card" *ngFor="let d of depensesDiverses">
                 <div class="cu-item-info">
                   <div class="cu-item-title">
-                    {{ d.montant | number: '1.2-2' }} DT
+                    {{ d.montant | number: '1.2-2' }} DT — {{ beneficiaireLabel(d.beneficiaireId) }}
                     <span class="text-muted ms-2">{{ d.date ? (d.date | date: 'dd/MM/yyyy') : '' }}</span>
                   </div>
-                  <small class="text-muted">{{ d.motif || '—' }}</small>
+                  <small class="text-muted">{{ d.motif?.['nom'] || '—' }}</small>
                 </div>
 
                 <span class="rm-status-chip rm-status-progress" *ngIf="d.statut === 'ENCOURS'">En cours</span>
@@ -2222,18 +2222,73 @@
               />
             </div>
 
-            <div class="col-12 mb-2">
+            <div class="col-12 mb-3">
               <label class="form-label" for="field_depenseMotif">Motif</label>
-              <textarea
+              <ng-select
                 id="field_depenseMotif"
                 data-cy="depenseMotif"
-                class="form-control cu-input"
-                rows="3"
-                maxlength="255"
-                placeholder="Saisir le motif de la dépense"
-                [(ngModel)]="depenseMotif"
+                name="depenseMotif"
+                class="custom-ng-select"
+                [items]="motifsDepense"
+                bindLabel="nom"
+                [compareWith]="compareMotif"
+                [searchable]="true"
+                [clearable]="true"
+                [loading]="loadingMotifsDemande"
+                placeholder="Sélectionner un motif..."
+                notFoundText="Aucun motif trouvé"
+                loadingText="Chargement..."
+                [ngModel]="selectedMotifDepense"
                 [ngModelOptions]="{ standalone: true }"
-              ></textarea>
+                (change)="selectedMotifDepense = $event"
+              >
+                <ng-template ng-option-tmp let-item="item">
+                  <div>{{ item.nom }}</div>
+                  <small class="text-muted" *ngIf="item.description">{{ item.description }}</small>
+                </ng-template>
+              </ng-select>
+            </div>
+
+            <div class="col-12 mb-2">
+              <label class="form-label" for="field_depenseBeneficiaire">Bénéficiaire</label>
+
+              <div class="cu-affaire-selector">
+                <ng-select
+                  id="field_depenseBeneficiaire"
+                  data-cy="depenseBeneficiaire"
+                  name="depenseBeneficiaire"
+                  class="custom-ng-select"
+                  [items]="responsables"
+                  bindLabel="nomPrenom"
+                  [compareWith]="compareResponsable"
+                  [searchable]="true"
+                  [clearable]="true"
+                  [loading]="loadingResponsables"
+                  [disabled]="!selectedAffaire"
+                  placeholder="Rechercher un bénéficiaire..."
+                  notFoundText="Aucun bénéficiaire trouvé"
+                  loadingText="Chargement..."
+                  [ngModel]="selectedBeneficiaireDepense"
+                  [ngModelOptions]="{ standalone: true }"
+                  (change)="onBeneficiaireDepenseChange($event)"
+                >
+                  <ng-template ng-option-tmp let-item="item">
+                    <div>{{ item.nomPrenom }}</div>
+                    <small class="text-muted" *ngIf="item.email">{{ item.email }}</small>
+                  </ng-template>
+                </ng-select>
+
+                <button
+                  type="button"
+                  class="btn-cu-affaire-modal"
+                  title="Rechercher un bénéficiaire"
+                  aria-label="Rechercher un bénéficiaire"
+                  [disabled]="!selectedAffaire"
+                  (click)="openBeneficiaireDepenseModal()"
+                >
+                  <fa-icon icon="search"></fa-icon>
+                </button>
+              </div>
             </div>
           </div>
 

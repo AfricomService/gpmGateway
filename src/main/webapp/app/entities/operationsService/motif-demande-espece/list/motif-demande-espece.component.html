@@ -52,6 +52,12 @@
               <fa-icon class="p-1" icon="sort"></fa-icon>
             </div>
           </th>
+          <th scope="col" jhiSortBy="category">
+            <div class="d-flex">
+              <span jhiTranslate="gpmGatewayApp.operationsServiceMotifDemandeEspece.category">Catégorie</span>
+              <fa-icon class="p-1" icon="sort"></fa-icon>
+            </div>
+          </th>
           <th scope="col"></th>
         </tr>
       </thead>
@@ -62,6 +68,7 @@
           </td>
           <td>{{ motifDemandeEspece.nom }}</td>
           <td>{{ motifDemandeEspece.description }}</td>
+          <td>{{ motifDemandeEspece.category }}</td>
           <td class="text-end">
             <div class="btn-group">
               <button
