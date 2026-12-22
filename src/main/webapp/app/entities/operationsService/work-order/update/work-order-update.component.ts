@@ -84,8 +84,7 @@ type AccordionPanel =
   | 'equipes'
   | 'options'
   | 'articlesAssocies'
-  | 'demandeEspece'
-  | 'depensesDiverses'
+  | 'especeDepense'
   | 'executionSurSite'
   | 'remarque'
   | 'piecesJointes';
@@ -499,6 +498,17 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   // Accordéon (état purement visuel — même pattern que ot-externe-update)
   // ================================
   openPanels: Set<AccordionPanel> = new Set(['global']);
+
+  // Onglet actif de l'accordéon « Demandes espèce & Dépenses diverses »
+  especeDepenseTab: 'demande' | 'depense' = 'demande';
+
+  get nombreDemandesEspece(): number {
+    return this.demandesEspece.length + this.pendingDemandesEspece.length;
+  }
+
+  get nombreEspeceDepense(): number {
+    return this.nombreDemandesEspece + this.depensesDiverses.length;
+  }
 
   editForm: WorkOrderFormGroup = this.workOrderFormService.createWorkOrderFormGroup();
 

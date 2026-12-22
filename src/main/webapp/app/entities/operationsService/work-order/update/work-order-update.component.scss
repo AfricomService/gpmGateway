@@ -1411,3 +1411,38 @@ textarea.cu-input {
     grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) 130px;
   }
 }
+// ===== Onglets Demandes espèce / Dépenses diverses =====
+.cu-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--cp-border);
+}
+
+.cu-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--cp-text-muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+
+  &:hover:not(:disabled) {
+    color: var(--cp-accent);
+  }
+
+  &.active {
+    color: var(--cp-accent);
+    border-bottom-color: var(--cp-accent);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
