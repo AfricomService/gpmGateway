@@ -47,8 +47,9 @@ import { ScanSettingsService } from 'app/entities/projectService/piece-jointe/se
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { saveAs } from 'file-saver';
 import dayjs from 'dayjs/esm';
-import { IModelPhaseOT } from 'app/entities/financeService/model-phase-ot/model-phase-ot.model';
-import { ModelPhaseOTService } from 'app/entities/financeService/model-phase-ot/service/model-phase-ot.service';
+import { IPhaseOt } from 'app/entities/financeService/phase-ot/phase-ot.model';
+import { PhaseOtService } from 'app/entities/financeService/phase-ot/service/phase-ot.service';
+import { WorkOrderPhaseOtService } from '../service/work-order-phase-ot.service';
 import { IOtExterne } from 'app/entities/financeService/ot-externe/ot-externe.model';
 import { OtExterneService } from 'app/entities/financeService/ot-externe/service/ot-externe.service';
 import { OtExterneSelectorModalComponent } from 'app/entities/operationsService/work-order/ot-externe-selector-modal/ot-externe-selector-modal.component';
@@ -551,14 +552,16 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   selectedSite: ISite | null = null;
 
   // ================================
-  // Liste déroulante Modèle de phases (ModelPhaseOT — GET /api/model-phase-ots/all)
+  // Liste déroulante Motif (Phases OT disponibles de l'OT externe sélectionné, sélection multiple)
   // ================================
-  modelPhases: IModelPhaseOT[] = [];
-  selectedModelPhase: IModelPhaseOT | null = null;
-  loadingModelPhases = false;
+  availablePhaseOts: IPhaseOt[] = [];
+  selectedPhaseOts: IPhaseOt[] = [];
+  loadingPhaseOts = false;
+  phaseOtError = '';
+  private phaseOtsLoadSeq = 0;
 
   // ================================
-  // Liste déroulante OT Externe (filtrée par le Motif = ModelPhaseOT sélectionné, via modeleOtId)
+  // Liste déroulante OT Externe (filtrée par le Projet sélectionné et statut ExecutionDesTravaux)
   // ================================
   otExterneResults: IOtExterne[] = [];
   selectedOtExterne: IOtExterne | null = null;
@@ -710,7 +713,8 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     protected modalService: NgbModal,
     protected cdr: ChangeDetectorRef,
     protected stepperService: StatusStepperService,
-    protected modelPhaseOTService: ModelPhaseOTService,
+    protected phaseOtService: PhaseOtService,
+    protected workOrderPhaseOtService: WorkOrderPhaseOtService,
     protected otExterneService: OtExterneService,
     protected parametreWOService: ParametreWOService,
     protected parametrageDeplacementService: ParametrageDeplacementService,
@@ -1087,7 +1091,6 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.stepperService.show(this.statutSteps, this.currentStatut);
     this.editForm.get('statut')?.valueChanges.subscribe(() => this.stepperService.show(this.statutSteps, this.currentStatut));
 
-    this.loadModelPhases();
     this.loadParametresWO();
     this.loadSocietes();
     this.loadMotifsDemande();
@@ -1467,6 +1470,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     if (affaireChanged) {
       this.selectedOtExterne = null;
       this.editForm.patchValue({ otExterneId: null });
+      this.resetPhaseOts();
       this.resetBonCommande();
       this.otExterneResults = [];
       this.otExterneTotalItems = 0;
@@ -1536,6 +1540,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       });
       this.selectedAffaire = null;
       this.selectedOtExterne = null;
+      this.resetPhaseOts();
       this.otExterneResults = [];
       this.otExterneTotalItems = 0;
       this.otExterneSearchTerm = '';
@@ -1922,27 +1927,93 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   }
 
   // ================================
-  // Modèle de phases (ModelPhaseOT)
+  // Motif : Phases OT disponibles pour l'OT externe sélectionné (sélection multiple)
   // ================================
-  private loadModelPhases(): void {
-    this.loadingModelPhases = true;
+  comparePhaseOt = (a: IPhaseOt | null, b: IPhaseOt | null): boolean => (a && b ? a.id === b.id : a === b);
 
-    this.modelPhaseOTService.findAll().subscribe({
-      next: res => {
-        this.modelPhases = res.body ?? [];
-        this.loadingModelPhases = false;
+  onPhaseOtsSelectChange(phases: IPhaseOt[] | null): void {
+    this.selectedPhaseOts = phases ?? [];
+    this.phaseOtError = '';
+  }
+
+  private resetPhaseOts(): void {
+    this.phaseOtsLoadSeq++;
+    this.availablePhaseOts = [];
+    this.selectedPhaseOts = [];
+    this.loadingPhaseOts = false;
+    this.phaseOtError = '';
+  }
+
+  private mergeSelectedPhaseOtsIntoAvailable(): void {
+    const missing = this.selectedPhaseOts.filter(sel => !this.availablePhaseOts.some(avail => avail.id === sel.id));
+    if (missing.length > 0) {
+      this.availablePhaseOts = [...missing, ...this.availablePhaseOts];
+    }
+  }
+
+  private loadAvailablePhaseOtsForOtExterne(otExterneId: number): void {
+    const seq = ++this.phaseOtsLoadSeq;
+    this.loadingPhaseOts = true;
+    this.phaseOtError = '';
+
+    forkJoin({
+      phasesRes: this.otExterneService.findPhases(otExterneId),
+      usedRes: this.workOrderPhaseOtService
+        .findUsedPhaseIds(otExterneId, this.workOrder?.id ?? null)
+        .pipe(catchError(() => of(new HttpResponse<number[]>({ body: [] })))),
+    }).subscribe({
+      next: ({ phasesRes, usedRes }) => {
+        if (seq !== this.phaseOtsLoadSeq) {
+          return;
+        }
+        const phases = phasesRes.body ?? [];
+        const usedIds = new Set(usedRes.body ?? []);
+        const selectedIds = new Set(this.selectedPhaseOts.map(p => p.id));
+
+        this.availablePhaseOts = phases.filter(p => !usedIds.has(p.id) || selectedIds.has(p.id));
+        this.mergeSelectedPhaseOtsIntoAvailable();
+        this.loadingPhaseOts = false;
+        this.cdr.detectChanges();
       },
       error: () => {
-        this.modelPhases = [];
-        this.loadingModelPhases = false;
+        if (seq !== this.phaseOtsLoadSeq) {
+          return;
+        }
+        this.availablePhaseOts = [];
+        this.mergeSelectedPhaseOtsIntoAvailable();
+        this.loadingPhaseOts = false;
+        this.cdr.detectChanges();
       },
     });
   }
 
-  compareModelPhase = (a: IModelPhaseOT | null, b: IModelPhaseOT | null): boolean => (a && b ? a.id === b.id : a === b);
-
-  onModelPhaseSelectChange(modelPhase: IModelPhaseOT | null): void {
-    this.selectedModelPhase = modelPhase;
+  private loadWorkOrderPhaseOts(workOrderId: number): void {
+    this.workOrderPhaseOtService.findByWorkOrder(workOrderId).subscribe({
+      next: res => {
+        const links = res.body ?? [];
+        const phaseIds = links.map(l => l.phaseOtId).filter((id): id is number => id !== null && id !== undefined);
+        if (phaseIds.length === 0) {
+          this.selectedPhaseOts = [];
+          this.cdr.detectChanges();
+          return;
+        }
+        this.phaseOtService.findByIds(phaseIds).subscribe({
+          next: phasesRes => {
+            const byId = new Map((phasesRes.body ?? []).map(p => [p.id, p]));
+            this.selectedPhaseOts = phaseIds.map(id => byId.get(id)).filter((p): p is IPhaseOt => !!p);
+            this.mergeSelectedPhaseOtsIntoAvailable();
+            this.cdr.detectChanges();
+          },
+          error: () => {
+            this.selectedPhaseOts = [];
+            this.cdr.detectChanges();
+          },
+        });
+      },
+      error: () => {
+        this.selectedPhaseOts = [];
+      },
+    });
   }
 
   // ================================
@@ -2014,12 +2085,18 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   }
 
   onOtExterneSelectChange(otExterne: IOtExterne | null): void {
+    const otChanged = this.selectedOtExterne?.id !== otExterne?.id;
     this.editForm.patchValue({ otExterneId: otExterne?.id ?? null });
     this.selectedOtExterne = otExterne;
 
     if (otExterne?.id !== null && otExterne?.id !== undefined) {
+      if (otChanged) {
+        this.selectedPhaseOts = [];
+      }
+      this.loadAvailablePhaseOtsForOtExterne(otExterne.id);
       this.loadBonCommandeByOtExterne(otExterne.id);
     } else {
+      this.resetPhaseOts();
       this.resetBonCommande();
     }
   }
@@ -2154,8 +2231,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Mode édition : retrouve l'OT externe enregistré, puis restaure le Motif (via otExterne.modeleOtId).
-   * Le motif n'est pas persisté sur le work order, il est donc déduit de l'OT externe.
+   * Mode édition : retrouve l'OT externe enregistré et charge ses phases disponibles.
    */
   private loadOtExterneLabel(otExterneId: number): void {
     this.otExterneService.find(otExterneId).subscribe({
@@ -2171,16 +2247,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
           this.otExterneResults = [otExterne, ...this.otExterneResults];
         }
 
-        const modeleOtId = otExterne.modeleOtId;
-        if (modeleOtId !== null && modeleOtId !== undefined) {
-          this.modelPhaseOTService.find(modeleOtId).subscribe({
-            next: mpRes => {
-              this.selectedModelPhase = mpRes.body ?? null;
-              this.cdr.detectChanges();
-            },
-          });
-        }
-
+        this.loadAvailablePhaseOtsForOtExterne(otExterne.id);
         this.cdr.detectChanges();
       },
     });
@@ -3192,11 +3259,14 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     const contactSocieteIds = this.selectedTechniciens.map(c => c.id).filter((id): id is number => id !== null && id !== undefined);
     const vehiculeIds = this.selectedVehicules.map(v => v.id).filter((id): id is number => id !== null && id !== undefined);
     const ressourceIds = this.selectedRessources.map(r => r.id).filter((id): id is number => id !== null && id !== undefined);
+    const phaseOtIds = this.selectedPhaseOts.map(p => p.id).filter((id): id is number => id !== null && id !== undefined);
+    const otExterneId = workOrder?.otExterneId ?? this.selectedOtExterne?.id ?? null;
 
     const calls: Observable<unknown>[] = [
       this.workOrderTechniciensService.replaceForWorkOrder(workOrderId, contactSocieteIds),
       this.workOrderVehiculeService.replaceForWorkOrder(workOrderId, vehiculeIds),
       this.workOrderRessourceService.replaceForWorkOrder(workOrderId, ressourceIds),
+      this.workOrderPhaseOtService.replaceForWorkOrder(workOrderId, otExterneId, phaseOtIds),
       this.parametrageDeplacementService.replaceForWorkOrder(workOrderId, this.buildParametrages(workOrderId)),
     ];
 
@@ -3408,8 +3478,9 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       this.loadValideurLabel(Number(valideurId));
     }
 
-    // Techniciens / Véhicules / Ressources
+    // Techniciens / Véhicules / Ressources / Phases OT (Motif)
     if (workOrder.id !== null && workOrder.id !== undefined) {
+      this.loadWorkOrderPhaseOts(workOrder.id);
       this.loadAutresTechniciens(workOrder.id);
       this.loadAutresVehicules(workOrder.id);
       this.loadAutresRessources(workOrder.id);

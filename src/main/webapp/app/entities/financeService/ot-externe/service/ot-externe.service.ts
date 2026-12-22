@@ -8,6 +8,7 @@ import { isPresent } from 'app/core/util/operators';
 import { ApplicationConfigService } from 'app/core/config/application-config.service';
 import { createRequestOption } from 'app/core/request/request-util';
 import { IOtExterne, NewOtExterne } from '../ot-externe.model';
+import { IPhaseOt } from '../../phase-ot/phase-ot.model';
 
 export type PartialUpdateOtExterne = Partial<IOtExterne> & Pick<IOtExterne, 'id'>;
 
@@ -84,6 +85,10 @@ export class OtExterneService {
     return this.http
       .get<RestOtExterne[]>(`${this.resourceUrl}/by-affaire/${affaireId}`, { params: options, observe: 'response' })
       .pipe(map(res => this.convertResponseArrayFromServer(res)));
+  }
+
+  findPhases(otExterneId: number): Observable<HttpResponse<IPhaseOt[]>> {
+    return this.http.get<IPhaseOt[]>(`${this.resourceUrl}/${otExterneId}/phases`, { observe: 'response' });
   }
 
   delete(id: number): Observable<HttpResponse<{}>> {

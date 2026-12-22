@@ -188,34 +188,38 @@
                 <div *ngIf="otExterneError" class="cu-technicien-error">{{ otExterneError }}</div>
               </div>
 
-              <!-- MOTIF (liste de tous les ModelPhaseOT) -->
+              <!-- MOTIF (Phases OT disponibles de l'OT externe sélectionné, sélection multiple) -->
               <div class="col-md-6 mb-3">
-                <label class="form-label" for="field_modelPhase">Motif</label>
+                <label class="form-label" for="field_phaseOts">Motif</label>
 
                 <ng-select
-                  id="field_modelPhase"
-                  data-cy="modelPhase"
-                  name="modelPhase"
+                  id="field_phaseOts"
+                  data-cy="phaseOts"
+                  name="phaseOts"
                   class="custom-ng-select"
-                  [items]="modelPhases"
+                  [items]="availablePhaseOts"
                   bindLabel="nom"
-                  [compareWith]="compareModelPhase"
+                  [compareWith]="comparePhaseOt"
+                  [multiple]="true"
+                  [closeOnSelect]="false"
                   [searchable]="true"
                   [clearable]="true"
                   [disabled]="!canWrite"
-                  [loading]="loadingModelPhases"
-                  placeholder="Sélectionner un motif..."
-                  notFoundText="Aucun motif trouvé"
+                  [readonly]="!selectedOtExterne"
+                  [loading]="loadingPhaseOts"
+                  [placeholder]="selectedOtExterne ? 'Sélectionner une ou plusieurs phases...' : 'Sélectionnez d\'abord un OT externe'"
+                  notFoundText="Aucune phase disponible pour cet OT externe"
                   loadingText="Chargement..."
-                  [ngModel]="selectedModelPhase"
+                  [ngModel]="selectedPhaseOts"
                   [ngModelOptions]="{ standalone: true }"
-                  (change)="onModelPhaseSelectChange($event)"
+                  (change)="onPhaseOtsSelectChange($event)"
                 >
                   <ng-template ng-option-tmp let-item="item">
                     <div>{{ item.nom }}</div>
                     <small class="text-muted" *ngIf="item.description">{{ item.description }}</small>
                   </ng-template>
                 </ng-select>
+                <div *ngIf="phaseOtError" class="cu-technicien-error">{{ phaseOtError }}</div>
               </div>
             </div>
 
