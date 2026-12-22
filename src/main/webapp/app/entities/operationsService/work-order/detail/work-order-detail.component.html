@@ -54,11 +54,6 @@
 
             <div class="row">
               <div class="col-md-6 mb-3">
-                <label class="form-label">Motif</label>
-                <input type="text" class="form-control cu-input" [value]="selectedModelPhase?.nom || '—'" readonly />
-              </div>
-
-              <div class="col-md-6 mb-3">
                 <label class="form-label">OT Externe</label>
                 <input
                   type="text"
@@ -66,6 +61,17 @@
                   [value]="selectedOtExterne?.reference || (workOrder.otExterneId ? '#' + workOrder.otExterneId : '—')"
                   readonly
                 />
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Motif</label>
+                <div class="form-control cu-input" style="min-height: 38px; height: auto">
+                  <span *ngIf="selectedPhaseOts.length === 0" class="text-muted">—</span>
+                  <div *ngFor="let phase of selectedPhaseOts">
+                    {{ phase.nom }}
+                    <span class="badge bg-warning text-dark ms-2" *ngIf="replanifiedPhaseIds.has(phase.id)">Replanifiée</span>
+                  </div>
+                </div>
               </div>
             </div>
 

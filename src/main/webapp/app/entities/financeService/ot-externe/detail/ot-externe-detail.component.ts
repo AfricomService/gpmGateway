@@ -29,6 +29,11 @@ import { ArticleService } from '../../../projectService/article/service/article.
 import { StatusStep } from 'app/shared/status-stepper/status-stepper.component';
 import { StatusStepperService } from 'app/shared/status-stepper/status-stepper.service';
 
+import { AccountService } from 'app/core/auth/account.service';
+import { Authority } from 'app/config/authority.constants';
+import { IOtExternePhaseLock } from 'app/entities/operationsService/work-order/work-order-phase-ot.model';
+import { WorkOrderPhaseOtService } from 'app/entities/operationsService/work-order/service/work-order-phase-ot.service';
+
 type AccordionPanel = 'global' | 'mode' | 'modele' | 'client' | 'piecesJointes';
 
 @Component({
@@ -104,6 +109,14 @@ export class OtExterneDetailComponent implements OnInit, OnDestroy {
   loadingOtArticles = false;
 
   // ================================
+  // Verrous WorkOrder sur les phases (Re planifier)
+  // ================================
+  phaseLocksByPhaseId: { [phaseOtId: number]: IOtExternePhaseLock } = {};
+  loadingPhaseLocks = false;
+  replanifyingPhaseId: number | null = null;
+  replanifierError = '';
+
+  // ================================
   // Pièces Jointes
   // ================================
   pieceJointes: IPieceJointe[] = [];
@@ -122,11 +135,17 @@ export class OtExterneDetailComponent implements OnInit, OnDestroy {
     protected modelPhaseOTService: ModelPhaseOTService,
     protected otArticlesService: OtArticlesService,
     protected articleService: ArticleService,
-    protected stepperService: StatusStepperService
+    protected stepperService: StatusStepperService,
+    protected workOrderPhaseOtService: WorkOrderPhaseOtService,
+    protected accountService: AccountService
   ) {}
 
   get canWrite(): boolean {
     return this.otExterne?.canWrite ?? false;
+  }
+
+  get canReplanifier(): boolean {
+    return this.canWrite || this.accountService.hasAnyAuthority(Authority.ADMIN);
   }
 
   ngOnInit(): void {
@@ -197,12 +216,64 @@ export class OtExterneDetailComponent implements OnInit, OnDestroy {
       this.loadAutresResponsables(otExterne.id);
       this.loadPieceJointes(otExterne.id);
       this.loadOtArticles(otExterne.id);
+      this.loadPhaseLocks(otExterne.id);
     }
 
     if (otExterne.modeleOtId !== null && otExterne.modeleOtId !== undefined) {
       this.loadModeleOt(otExterne.modeleOtId);
       this.loadModelePhases(otExterne.modeleOtId);
     }
+  }
+
+  loadPhaseLocks(otExterneId: number): void {
+    this.loadingPhaseLocks = true;
+    this.replanifierError = '';
+    this.workOrderPhaseOtService.findLocksByOtExterne(otExterneId).subscribe({
+      next: res => {
+        const map: { [phaseOtId: number]: IOtExternePhaseLock } = {};
+        for (const lock of res.body ?? []) {
+          map[lock.phaseOtId] = lock;
+        }
+        this.phaseLocksByPhaseId = map;
+        this.loadingPhaseLocks = false;
+      },
+      error: () => {
+        this.phaseLocksByPhaseId = {};
+        this.loadingPhaseLocks = false;
+      },
+    });
+  }
+
+  replanifierPhase(phase: IPhaseOt): void {
+    const otExterneId = this.otExterne?.id;
+    const lock = this.phaseLocksByPhaseId[phase.id];
+    if (!otExterneId || !lock || this.replanifyingPhaseId !== null) {
+      return;
+    }
+
+    const woLabel = lock.workOrderIdentifiantUnique || `WO #${lock.workOrderId}`;
+    const ok = window.confirm(
+      `Voulez-vous replanifier la phase « ${
+        phase.nom ?? '#' + phase.id
+      } » (actuellement affectée à ${woLabel}) afin qu'elle redevienne disponible pour un autre WorkOrder ?`
+    );
+    if (!ok) {
+      return;
+    }
+
+    this.replanifyingPhaseId = phase.id;
+    this.replanifierError = '';
+
+    this.workOrderPhaseOtService.replanifierPhase(otExterneId, phase.id).subscribe({
+      next: () => {
+        this.replanifyingPhaseId = null;
+        this.loadPhaseLocks(otExterneId);
+      },
+      error: err => {
+        this.replanifyingPhaseId = null;
+        this.replanifierError = err?.error?.detail ?? err?.error?.title ?? 'Impossible de replanifier cette phase.';
+      },
+    });
   }
 
   getAutresResponsablesNames(): string {

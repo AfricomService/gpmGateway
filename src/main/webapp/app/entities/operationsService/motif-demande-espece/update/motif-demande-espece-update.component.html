@@ -40,6 +40,17 @@
             formControlName="description"
           />
         </div>
+
+        <div class="row mb-3">
+          <label class="form-label" jhiTranslate="gpmGatewayApp.operationsServiceMotifDemandeEspece.category" for="field_category"
+            >Catégorie</label
+          >
+          <select class="form-select" name="category" id="field_category" data-cy="category" formControlName="category">
+            <option [ngValue]="null">-- Choisir une catégorie --</option>
+            <option value="Demande Espece">Demande Espece</option>
+            <option value="Depense Diverse">Depense Diverse</option>
+          </select>
+        </div>
       </div>
 
       <div>

@@ -1,7 +1,8 @@
 export interface IDepenseDiverse {
   id: number;
   montant?: number | null;
-  motif?: string | null;
+  motif?: Record<string, unknown> | null;
+  beneficiaireId?: number | null;
   workOrderId?: number | null;
   statut?: string | null;
   date?: string | null;

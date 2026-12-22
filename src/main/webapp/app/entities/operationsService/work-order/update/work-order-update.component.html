@@ -135,38 +135,9 @@
               </div>
             </div>
 
-            <!-- LIGNE 2 : MOTIF (liste de tous les ModelPhaseOT) -->
+            <!-- LIGNE 2 : OT EXTERNE (à gauche, filtré par l'affaire sélectionnée et statut ExecutionDesTravaux) + MOTIF (à droite) -->
             <div class="row">
-              <div class="col-md-6 mb-3">
-                <label class="form-label" for="field_modelPhase">Motif</label>
-
-                <ng-select
-                  id="field_modelPhase"
-                  data-cy="modelPhase"
-                  name="modelPhase"
-                  class="custom-ng-select"
-                  [items]="modelPhases"
-                  bindLabel="nom"
-                  [compareWith]="compareModelPhase"
-                  [searchable]="true"
-                  [clearable]="true"
-                  [disabled]="!canWrite"
-                  [loading]="loadingModelPhases"
-                  placeholder="Sélectionner un motif..."
-                  notFoundText="Aucun motif trouvé"
-                  loadingText="Chargement..."
-                  [ngModel]="selectedModelPhase"
-                  [ngModelOptions]="{ standalone: true }"
-                  (change)="onModelPhaseSelectChange($event)"
-                >
-                  <ng-template ng-option-tmp let-item="item">
-                    <div>{{ item.nom }}</div>
-                    <small class="text-muted" *ngIf="item.description">{{ item.description }}</small>
-                  </ng-template>
-                </ng-select>
-              </div>
-
-              <!-- OT EXTERNE : filtré par le motif sélectionné (modeleOtId) -->
+              <!-- OT EXTERNE -->
               <div class="col-md-6 mb-3">
                 <label class="form-label" for="field_otExterne">OT Externe</label>
 
@@ -187,10 +158,10 @@
                     [disabled]="!canWrite"
                     [loading]="loadingOtExternes"
                     [typeahead]="otExterneSearch$"
-                    [readonly]="!selectedModelPhase"
+                    [readonly]="!selectedAffaire"
                     (scrollToEnd)="onOtExterneScrollToEnd()"
-                    [placeholder]="selectedModelPhase ? 'Rechercher un OT externe...' : 'Sélectionnez d\'abord un motif'"
-                    notFoundText="Aucun OT externe trouvé pour ce motif"
+                    [placeholder]="selectedAffaire ? 'Rechercher un OT externe...' : 'Sélectionnez d\'abord un projet'"
+                    notFoundText="Aucun OT externe en exécution trouvé pour ce projet"
                     loadingText="Chargement..."
                     [ngModel]="selectedOtExterne"
                     [ngModelOptions]="{ standalone: true }"
@@ -215,6 +186,47 @@
                 </div>
 
                 <div *ngIf="otExterneError" class="cu-technicien-error">{{ otExterneError }}</div>
+              </div>
+
+              <!-- MOTIF (Phases OT disponibles de l'OT externe sélectionné, sélection multiple) -->
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="field_phaseOts">Motif</label>
+
+                <ng-select
+                  id="field_phaseOts"
+                  data-cy="phaseOts"
+                  name="phaseOts"
+                  class="custom-ng-select"
+                  [items]="availablePhaseOts"
+                  bindLabel="nom"
+                  [compareWith]="comparePhaseOt"
+                  [multiple]="true"
+                  [closeOnSelect]="false"
+                  [searchable]="true"
+                  [clearable]="true"
+                  [disabled]="!canWrite"
+                  [readonly]="!selectedOtExterne"
+                  [loading]="loadingPhaseOts"
+                  [placeholder]="selectedOtExterne ? 'Sélectionner une ou plusieurs phases...' : 'Sélectionnez d\'abord un OT externe'"
+                  notFoundText="Aucune phase disponible pour cet OT externe"
+                  loadingText="Chargement..."
+                  [ngModel]="selectedPhaseOts"
+                  [ngModelOptions]="{ standalone: true }"
+                  (change)="onPhaseOtsSelectChange($event)"
+                >
+                  <ng-template ng-label-tmp let-item="item" let-clear="clear">
+                    <span class="ng-value-icon left" (click)="clear(item)" aria-hidden="true" *ngIf="canWrite">×</span>
+                    <span class="ng-value-label">
+                      {{ item.nom }}
+                      <small class="text-warning fw-bold ms-1" *ngIf="replanifiedPhaseIds.has(item.id)">(Replanifiée)</small>
+                    </span>
+                  </ng-template>
+                  <ng-template ng-option-tmp let-item="item">
+                    <div>{{ item.nom }}</div>
+                    <small class="text-muted" *ngIf="item.description">{{ item.description }}</small>
+                  </ng-template>
+                </ng-select>
+                <div *ngIf="phaseOtError" class="cu-technicien-error">{{ phaseOtError }}</div>
               </div>
             </div>
 
@@ -1066,164 +1078,175 @@
           </div>
         </div>
 
-        <!-- SECTION : DEMANDE ESPECE -->
-        <div class="cu-accordion-item" [class.open]="isPanelOpen('demandeEspece')">
-          <button type="button" class="cu-accordion-header" (click)="togglePanel('demandeEspece')">
+        <!-- SECTION : DEMANDES ESPECE & DEPENSES DIVERSES -->
+        <div class="cu-accordion-item" [class.open]="isPanelOpen('especeDepense')">
+          <button type="button" class="cu-accordion-header" (click)="togglePanel('especeDepense')">
             <span class="cu-accordion-header-left">
               <fa-icon icon="file-invoice" class="cu-accordion-icon"></fa-icon>
-              <span>Demande espèce</span>
-              <span class="cu-accordion-count" *ngIf="demandesEspece.length + pendingDemandesEspece.length">{{
-                demandesEspece.length + pendingDemandesEspece.length
-              }}</span>
+              <span>Demandes espèce & Dépenses diverses</span>
+              <span class="cu-accordion-count" *ngIf="nombreEspeceDepense">{{ nombreEspeceDepense }}</span>
             </span>
             <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
           </button>
 
-          <div class="cu-accordion-body" *ngIf="isPanelOpen('demandeEspece')">
-            <div class="cu-detail-toolbar" *ngIf="canWrite">
-              <button type="button" class="btn-cu-add" (click)="openDemandeEspeceModal()">
-                <fa-icon icon="plus"></fa-icon>&nbsp;Ajouter une demande
+          <div class="cu-accordion-body" *ngIf="isPanelOpen('especeDepense')">
+            <!-- ONGLETS -->
+            <div class="cu-tabs">
+              <button type="button" class="cu-tab" [class.active]="especeDepenseTab === 'demande'" (click)="especeDepenseTab = 'demande'">
+                Demandes espèce
+                <span class="cu-accordion-count" *ngIf="nombreDemandesEspece">{{ nombreDemandesEspece }}</span>
+              </button>
+              <button
+                type="button"
+                class="cu-tab"
+                [class.active]="especeDepenseTab === 'depense'"
+                [disabled]="!workOrder?.id"
+                [title]="workOrder?.id ? '' : 'Enregistrez d\'abord le work order'"
+                (click)="especeDepenseTab = 'depense'"
+              >
+                Dépenses diverses
+                <span class="cu-accordion-count" *ngIf="depensesDiverses.length">{{ depensesDiverses.length }}</span>
               </button>
             </div>
 
-            <div *ngIf="demandeEspeceError" class="cu-technicien-error">{{ demandeEspeceError }}</div>
-
-            <!-- Liste des demandes du work order -->
-            <div *ngIf="loadingDemandesEspece" class="cu-empty-panel">Chargement...</div>
-
-            <div *ngIf="!loadingDemandesEspece && demandesEspece.length === 0 && pendingDemandesEspece.length === 0" class="cu-empty-panel">
-              Aucune demande espèce pour ce work order.
-            </div>
-
-            <div *ngIf="pendingDemandesEspece.length > 0" class="cu-empty-panel" style="text-align: left">
-              ℹ️ Ces demandes seront envoyées automatiquement lors de l'enregistrement du work order.
-            </div>
-
-            <div *ngIf="pendingDemandesEspece.length > 0" class="cu-item-list mb-2">
-              <div class="cu-item-card" *ngFor="let p of pendingDemandesEspece">
-                <div class="cu-item-info">
-                  <div class="cu-item-title">{{ p.montant | number: '1.3-3' }} DT — {{ p.beneficiaire.nomPrenom }}</div>
-                  <small class="text-muted">{{ p.motif.nom }}</small>
-                </div>
-
-                <span class="rm-status-chip rm-status-default">En attente d'enregistrement</span>
-
-                <button type="button" class="cu-item-remove" title="Retirer" (click)="removePendingDemandeEspece(p.tempId)">
-                  <fa-icon icon="times"></fa-icon>
+            <!-- ====== ONGLET : DEMANDES ESPECE ====== -->
+            <ng-container *ngIf="especeDepenseTab === 'demande'">
+              <div class="cu-detail-toolbar" *ngIf="canWrite">
+                <button type="button" class="btn-cu-add" (click)="openDemandeEspeceModal()">
+                  <fa-icon icon="plus"></fa-icon>&nbsp;Ajouter une demande
                 </button>
               </div>
-            </div>
 
-            <div *ngIf="demandesEspece.length > 0" class="cu-item-list">
-              <div class="cu-item-card" *ngFor="let d of demandesEspece">
-                <div class="cu-item-info">
-                  <div class="cu-item-title">
-                    {{ d.montant | number: '1.3-3' }} DT — {{ beneficiaireLabel(d.beneficiaireId) }}
-                    <span class="text-muted ms-2">{{ d.date ? (d.date | date: 'dd/MM/yyyy') : '' }}</span>
+              <div *ngIf="demandeEspeceError" class="cu-technicien-error">{{ demandeEspeceError }}</div>
+
+              <div *ngIf="loadingDemandesEspece" class="cu-empty-panel">Chargement...</div>
+
+              <div *ngIf="!loadingDemandesEspece && nombreDemandesEspece === 0" class="cu-empty-panel">
+                Aucune demande espèce pour ce work order.
+              </div>
+
+              <div *ngIf="pendingDemandesEspece.length > 0" class="cu-empty-panel" style="text-align: left">
+                ℹ️ Ces demandes seront envoyées automatiquement lors de l'enregistrement du work order.
+              </div>
+
+              <div *ngIf="pendingDemandesEspece.length > 0" class="cu-item-list mb-2">
+                <div class="cu-item-card" *ngFor="let p of pendingDemandesEspece">
+                  <div class="cu-item-info">
+                    <div class="cu-item-title">{{ p.montant | number: '1.3-3' }} DT — {{ p.beneficiaire.nomPrenom }}</div>
+                    <small class="text-muted">{{ p.motif.nom }}</small>
                   </div>
-                  <small class="text-muted">{{ d.motif?.nom }}</small>
+
+                  <span class="rm-status-chip rm-status-default">En attente d'enregistrement</span>
+
+                  <button type="button" class="cu-item-remove" title="Retirer" (click)="removePendingDemandeEspece(p.tempId)">
+                    <fa-icon icon="times"></fa-icon>
+                  </button>
                 </div>
+              </div>
 
-                <span class="rm-status-chip rm-status-progress" *ngIf="d.statut === 'ENCOURS'">En cours</span>
-                <span class="rm-status-chip rm-status-done" *ngIf="d.statut === 'VALIDE'">Validée</span>
-                <span class="rm-status-chip rm-status-default" *ngIf="d.statut !== 'ENCOURS' && d.statut !== 'VALIDE'">{{ d.statut }}</span>
+              <div *ngIf="demandesEspece.length > 0" class="cu-item-list">
+                <div class="cu-item-card" *ngFor="let d of demandesEspece">
+                  <div class="cu-item-info">
+                    <div class="cu-item-title">
+                      {{ d.montant | number: '1.3-3' }} DT — {{ beneficiaireLabel(d.beneficiaireId) }}
+                      <span class="text-muted ms-2">{{ d.date ? (d.date | date: 'dd/MM/yyyy') : '' }}</span>
+                    </div>
+                    <small class="text-muted">{{ d.motif?.nom }}</small>
+                  </div>
 
-                <button
-                  *ngIf="canWrite && d.statut === 'ENCOURS'"
-                  type="button"
-                  class="cu-item-validate"
-                  title="Valider"
-                  [disabled]="validatingDemandeEspeceId === d.id || removingDemandeEspeceId === d.id"
-                  (click)="validerDemandeEspece(d)"
-                >
-                  <span *ngIf="validatingDemandeEspeceId === d.id" class="spinner-border spinner-border-sm" role="status"></span>
-                  <fa-icon *ngIf="validatingDemandeEspeceId !== d.id" icon="check"></fa-icon>
-                </button>
+                  <span class="rm-status-chip rm-status-progress" *ngIf="d.statut === 'ENCOURS'">En cours</span>
+                  <span class="rm-status-chip rm-status-done" *ngIf="d.statut === 'VALIDE'">Validée</span>
+                  <span class="rm-status-chip rm-status-default" *ngIf="d.statut !== 'ENCOURS' && d.statut !== 'VALIDE'">{{
+                    d.statut
+                  }}</span>
 
-                <button
-                  *ngIf="canWrite && d.statut === 'ENCOURS'"
-                  type="button"
-                  class="cu-item-remove"
-                  title="Annuler la demande"
-                  [disabled]="removingDemandeEspeceId === d.id || validatingDemandeEspeceId === d.id"
-                  (click)="removeDemandeEspece(d)"
-                >
-                  <span *ngIf="removingDemandeEspeceId === d.id" class="spinner-border spinner-border-sm" role="status"></span>
-                  <fa-icon *ngIf="removingDemandeEspeceId !== d.id" icon="times"></fa-icon>
+                  <button
+                    *ngIf="canWrite && d.statut === 'ENCOURS'"
+                    type="button"
+                    class="cu-item-validate"
+                    title="Valider"
+                    [disabled]="validatingDemandeEspeceId === d.id || removingDemandeEspeceId === d.id"
+                    (click)="validerDemandeEspece(d)"
+                  >
+                    <span *ngIf="validatingDemandeEspeceId === d.id" class="spinner-border spinner-border-sm" role="status"></span>
+                    <fa-icon *ngIf="validatingDemandeEspeceId !== d.id" icon="check"></fa-icon>
+                  </button>
+
+                  <button
+                    *ngIf="canWrite && d.statut === 'ENCOURS'"
+                    type="button"
+                    class="cu-item-remove"
+                    title="Annuler la demande"
+                    [disabled]="removingDemandeEspeceId === d.id || validatingDemandeEspeceId === d.id"
+                    (click)="removeDemandeEspece(d)"
+                  >
+                    <span *ngIf="removingDemandeEspeceId === d.id" class="spinner-border spinner-border-sm" role="status"></span>
+                    <fa-icon *ngIf="removingDemandeEspeceId !== d.id" icon="times"></fa-icon>
+                  </button>
+                </div>
+              </div>
+            </ng-container>
+
+            <!-- ====== ONGLET : DEPENSES DIVERSES ====== -->
+            <ng-container *ngIf="especeDepenseTab === 'depense' && workOrder?.id">
+              <div class="cu-detail-toolbar" *ngIf="canWrite">
+                <button type="button" class="btn-cu-add" (click)="openDepenseDiverseModal()">
+                  <fa-icon icon="plus"></fa-icon>&nbsp;Ajouter une dépense
                 </button>
               </div>
-            </div>
+
+              <div *ngIf="depenseDiverseError" class="cu-technicien-error">{{ depenseDiverseError }}</div>
+
+              <div *ngIf="loadingDepensesDiverses" class="cu-empty-panel">Chargement...</div>
+
+              <div *ngIf="!loadingDepensesDiverses && depensesDiverses.length === 0" class="cu-empty-panel">
+                Aucune dépense diverse pour ce work order.
+              </div>
+
+              <div *ngIf="depensesDiverses.length > 0" class="cu-item-list">
+                <div class="cu-item-card" *ngFor="let d of depensesDiverses">
+                  <div class="cu-item-info">
+                    <div class="cu-item-title">
+                      {{ d.montant | number: '1.3-3' }} DT — {{ beneficiaireLabel(d.beneficiaireId) }}
+                      <span class="text-muted ms-2">{{ d.date ? (d.date | date: 'dd/MM/yyyy') : '' }}</span>
+                    </div>
+                    <small class="text-muted">{{ d.motif?.['nom'] || '—' }}</small>
+                  </div>
+
+                  <span class="rm-status-chip rm-status-progress" *ngIf="d.statut === 'ENCOURS'">En cours</span>
+                  <span class="rm-status-chip rm-status-done" *ngIf="d.statut === 'VALIDE'">Validée</span>
+                  <span class="rm-status-chip rm-status-default" *ngIf="d.statut !== 'ENCOURS' && d.statut !== 'VALIDE'">{{
+                    d.statut
+                  }}</span>
+
+                  <button
+                    *ngIf="canWrite && d.statut === 'ENCOURS'"
+                    type="button"
+                    class="cu-item-validate"
+                    title="Valider"
+                    [disabled]="validatingDepenseDiverseId === d.id || removingDepenseDiverseId === d.id"
+                    (click)="validerDepenseDiverse(d)"
+                  >
+                    <span *ngIf="validatingDepenseDiverseId === d.id" class="spinner-border spinner-border-sm" role="status"></span>
+                    <fa-icon *ngIf="validatingDepenseDiverseId !== d.id" icon="check"></fa-icon>
+                  </button>
+
+                  <button
+                    *ngIf="canWrite && d.statut === 'ENCOURS'"
+                    type="button"
+                    class="cu-item-remove"
+                    title="Annuler la dépense"
+                    [disabled]="removingDepenseDiverseId === d.id || validatingDepenseDiverseId === d.id"
+                    (click)="removeDepenseDiverse(d)"
+                  >
+                    <span *ngIf="removingDepenseDiverseId === d.id" class="spinner-border spinner-border-sm" role="status"></span>
+                    <fa-icon *ngIf="removingDepenseDiverseId !== d.id" icon="times"></fa-icon>
+                  </button>
+                </div>
+              </div>
+            </ng-container>
           </div>
         </div>
-
-        <!-- SECTION : DEPENSES DIVERSES -->
-        <div *ngIf="workOrder?.id" class="cu-accordion-item" [class.open]="isPanelOpen('depensesDiverses')">
-          <button type="button" class="cu-accordion-header" (click)="togglePanel('depensesDiverses')">
-            <span class="cu-accordion-header-left">
-              <fa-icon icon="file-invoice" class="cu-accordion-icon"></fa-icon>
-              <span>Dépenses diverses</span>
-              <span class="cu-accordion-count" *ngIf="depensesDiverses.length">{{ depensesDiverses.length }}</span>
-            </span>
-            <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
-          </button>
-
-          <div class="cu-accordion-body" *ngIf="isPanelOpen('depensesDiverses')">
-            <div class="cu-detail-toolbar" *ngIf="canWrite">
-              <button type="button" class="btn-cu-add" (click)="openDepenseDiverseModal()">
-                <fa-icon icon="plus"></fa-icon>&nbsp;Ajouter une dépense
-              </button>
-            </div>
-
-            <div *ngIf="depenseDiverseError" class="cu-technicien-error">{{ depenseDiverseError }}</div>
-
-            <div *ngIf="loadingDepensesDiverses" class="cu-empty-panel">Chargement...</div>
-
-            <div *ngIf="!loadingDepensesDiverses && depensesDiverses.length === 0" class="cu-empty-panel">
-              Aucune dépense diverse pour ce work order.
-            </div>
-
-            <div *ngIf="depensesDiverses.length > 0" class="cu-item-list">
-              <div class="cu-item-card" *ngFor="let d of depensesDiverses">
-                <div class="cu-item-info">
-                  <div class="cu-item-title">
-                    {{ d.montant | number: '1.2-2' }} DT
-                    <span class="text-muted ms-2">{{ d.date ? (d.date | date: 'dd/MM/yyyy') : '' }}</span>
-                  </div>
-                  <small class="text-muted">{{ d.motif || '—' }}</small>
-                </div>
-
-                <span class="rm-status-chip rm-status-progress" *ngIf="d.statut === 'ENCOURS'">En cours</span>
-                <span class="rm-status-chip rm-status-done" *ngIf="d.statut === 'VALIDE'">Validée</span>
-                <span class="rm-status-chip rm-status-default" *ngIf="d.statut !== 'ENCOURS' && d.statut !== 'VALIDE'">{{ d.statut }}</span>
-
-                <button
-                  *ngIf="canWrite && d.statut === 'ENCOURS'"
-                  type="button"
-                  class="cu-item-validate"
-                  title="Valider"
-                  [disabled]="validatingDepenseDiverseId === d.id || removingDepenseDiverseId === d.id"
-                  (click)="validerDepenseDiverse(d)"
-                >
-                  <span *ngIf="validatingDepenseDiverseId === d.id" class="spinner-border spinner-border-sm" role="status"></span>
-                  <fa-icon *ngIf="validatingDepenseDiverseId !== d.id" icon="check"></fa-icon>
-                </button>
-
-                <button
-                  *ngIf="canWrite && d.statut === 'ENCOURS'"
-                  type="button"
-                  class="cu-item-remove"
-                  title="Annuler la dépense"
-                  [disabled]="removingDepenseDiverseId === d.id || validatingDepenseDiverseId === d.id"
-                  (click)="removeDepenseDiverse(d)"
-                >
-                  <span *ngIf="removingDepenseDiverseId === d.id" class="spinner-border spinner-border-sm" role="status"></span>
-                  <fa-icon *ngIf="removingDepenseDiverseId !== d.id" icon="times"></fa-icon>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <!-- SECTION : EXECUTION SUR SITE -->
         <div *ngIf="workOrder?.id" class="cu-accordion-item" [class.open]="isPanelOpen('executionSurSite')">
           <button type="button" class="cu-accordion-header" (click)="togglePanel('executionSurSite')">
@@ -2222,18 +2245,73 @@
               />
             </div>
 
-            <div class="col-12 mb-2">
+            <div class="col-12 mb-3">
               <label class="form-label" for="field_depenseMotif">Motif</label>
-              <textarea
+              <ng-select
                 id="field_depenseMotif"
                 data-cy="depenseMotif"
-                class="form-control cu-input"
-                rows="3"
-                maxlength="255"
-                placeholder="Saisir le motif de la dépense"
-                [(ngModel)]="depenseMotif"
+                name="depenseMotif"
+                class="custom-ng-select"
+                [items]="motifsDepense"
+                bindLabel="nom"
+                [compareWith]="compareMotif"
+                [searchable]="true"
+                [clearable]="true"
+                [loading]="loadingMotifsDemande"
+                placeholder="Sélectionner un motif..."
+                notFoundText="Aucun motif trouvé"
+                loadingText="Chargement..."
+                [ngModel]="selectedMotifDepense"
                 [ngModelOptions]="{ standalone: true }"
-              ></textarea>
+                (change)="selectedMotifDepense = $event"
+              >
+                <ng-template ng-option-tmp let-item="item">
+                  <div>{{ item.nom }}</div>
+                  <small class="text-muted" *ngIf="item.description">{{ item.description }}</small>
+                </ng-template>
+              </ng-select>
+            </div>
+
+            <div class="col-12 mb-2">
+              <label class="form-label" for="field_depenseBeneficiaire">Bénéficiaire</label>
+
+              <div class="cu-affaire-selector">
+                <ng-select
+                  id="field_depenseBeneficiaire"
+                  data-cy="depenseBeneficiaire"
+                  name="depenseBeneficiaire"
+                  class="custom-ng-select"
+                  [items]="responsables"
+                  bindLabel="nomPrenom"
+                  [compareWith]="compareResponsable"
+                  [searchable]="true"
+                  [clearable]="true"
+                  [loading]="loadingResponsables"
+                  [disabled]="!selectedAffaire"
+                  placeholder="Rechercher un bénéficiaire..."
+                  notFoundText="Aucun bénéficiaire trouvé"
+                  loadingText="Chargement..."
+                  [ngModel]="selectedBeneficiaireDepense"
+                  [ngModelOptions]="{ standalone: true }"
+                  (change)="onBeneficiaireDepenseChange($event)"
+                >
+                  <ng-template ng-option-tmp let-item="item">
+                    <div>{{ item.nomPrenom }}</div>
+                    <small class="text-muted" *ngIf="item.email">{{ item.email }}</small>
+                  </ng-template>
+                </ng-select>
+
+                <button
+                  type="button"
+                  class="btn-cu-affaire-modal"
+                  title="Rechercher un bénéficiaire"
+                  aria-label="Rechercher un bénéficiaire"
+                  [disabled]="!selectedAffaire"
+                  (click)="openBeneficiaireDepenseModal()"
+                >
+                  <fa-icon icon="search"></fa-icon>
+                </button>
+              </div>
             </div>
           </div>
 
