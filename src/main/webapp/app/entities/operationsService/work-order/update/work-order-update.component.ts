@@ -116,6 +116,7 @@ interface StatutTransition {
 }
 
 const AFFAIRE_STATUT = 'ExecutionDesTravaux';
+const OT_EXTERNE_STATUT = 'ExecutionDesTravaux';
 const AFFAIRE_PAGE_SIZE = 15;
 const OT_EXTERNE_PAGE_SIZE = 15;
 const SITE_PAGE_SIZE = 15;
@@ -1147,25 +1148,26 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
         },
       });
 
-    // Recherche OT externe avec debounce (filtrée par le motif sélectionné)
+    // Recherche OT externe avec debounce (filtrée par l'affaire sélectionnée et statut ExecutionDesTravaux)
     this.otExterneSearch$
       .pipe(
         debounceTime(300),
         distinctUntilChanged(),
         switchMap(search => {
-          const modeleOtId = this.selectedModelPhase?.id;
+          const affaireId = this.selectedAffaire?.id ?? this.editForm.get('affaireId')?.value;
           this.otExterneSearchTerm = search;
           this.otExternePage = 0;
 
-          if (modeleOtId === null || modeleOtId === undefined) {
+          if (affaireId === null || affaireId === undefined) {
             return EMPTY;
           }
 
           this.loadingOtExternes = true;
-          return this.otExterneService.findByModeleOt(modeleOtId, {
+          return this.otExterneService.findByAffaire(Number(affaireId), {
             page: this.otExternePage,
             size: OT_EXTERNE_PAGE_SIZE,
             sort: ['reference,asc'],
+            statut: OT_EXTERNE_STATUT,
             search,
           });
         })
@@ -1460,6 +1462,17 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     // Recharge les listes véhicules/ressources filtrées sur la société de l'affaire sélectionnée
     this.loadVehicules(societeId);
     this.loadRessources(societeId);
+
+    // Recharge les OT externes en exécution associés à l'affaire sélectionnée
+    if (affaireChanged) {
+      this.selectedOtExterne = null;
+      this.editForm.patchValue({ otExterneId: null });
+      this.resetBonCommande();
+      this.otExterneResults = [];
+      this.otExterneTotalItems = 0;
+      this.otExterneSearchTerm = '';
+    }
+    this.loadOtExternes('');
   }
 
   /**
@@ -1512,8 +1525,21 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     if (affaire) {
       this.selectAffaire(affaire);
     } else {
-      this.editForm.patchValue({ affaireId: null, clientId: null, lieu: null, villeId: null, zoneId: null, siteId: null });
+      this.editForm.patchValue({
+        affaireId: null,
+        clientId: null,
+        lieu: null,
+        villeId: null,
+        zoneId: null,
+        siteId: null,
+        otExterneId: null,
+      });
       this.selectedAffaire = null;
+      this.selectedOtExterne = null;
+      this.otExterneResults = [];
+      this.otExterneTotalItems = 0;
+      this.otExterneSearchTerm = '';
+      this.resetBonCommande();
       this.prefillResponsablesFromUser = false;
       this.selectedAffaireCode = null;
       this.selectedClientInfo = null;
@@ -1917,27 +1943,15 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
 
   onModelPhaseSelectChange(modelPhase: IModelPhaseOT | null): void {
     this.selectedModelPhase = modelPhase;
-
-    // Le motif a changé : l'OT externe précédemment choisi n'est plus valide
-    this.selectedOtExterne = null;
-    this.editForm.patchValue({ otExterneId: null });
-    this.resetBonCommande();
-    this.otExterneResults = [];
-    this.otExterneTotalItems = 0;
-    this.otExterneSearchTerm = '';
-
-    if (modelPhase?.id !== null && modelPhase?.id !== undefined) {
-      this.loadOtExternes('');
-    }
   }
 
   // ================================
-  // OT Externe (liste filtrée par modeleOtId = motif sélectionné)
+  // OT Externe (liste filtrée par affaireId = projet sélectionné et statut ExecutionDesTravaux)
   // ================================
   private loadOtExternes(search: string): void {
-    const modeleOtId = this.selectedModelPhase?.id;
+    const affaireId = this.selectedAffaire?.id ?? this.editForm.get('affaireId')?.value;
 
-    if (modeleOtId === null || modeleOtId === undefined) {
+    if (affaireId === null || affaireId === undefined) {
       this.otExterneResults = [];
       return;
     }
@@ -1946,7 +1960,13 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     this.loadingOtExternes = true;
 
     this.otExterneService
-      .findByModeleOt(modeleOtId, { page: this.otExternePage, size: OT_EXTERNE_PAGE_SIZE, sort: ['reference,asc'], search })
+      .findByAffaire(Number(affaireId), {
+        page: this.otExternePage,
+        size: OT_EXTERNE_PAGE_SIZE,
+        sort: ['reference,asc'],
+        statut: OT_EXTERNE_STATUT,
+        search,
+      })
       .subscribe({
         next: res => this.onOtExternePageLoaded(res, true),
         error: () => {
@@ -1957,18 +1977,19 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   }
 
   onOtExterneScrollToEnd(): void {
-    const modeleOtId = this.selectedModelPhase?.id;
+    const affaireId = this.selectedAffaire?.id ?? this.editForm.get('affaireId')?.value;
     const hasMore = this.otExterneResults.length < this.otExterneTotalItems;
 
-    if (modeleOtId !== null && modeleOtId !== undefined && hasMore && !this.loadingOtExternes) {
+    if (affaireId !== null && affaireId !== undefined && hasMore && !this.loadingOtExternes) {
       this.otExternePage += 1;
       this.loadingOtExternes = true;
 
       this.otExterneService
-        .findByModeleOt(modeleOtId, {
+        .findByAffaire(Number(affaireId), {
           page: this.otExternePage,
           size: OT_EXTERNE_PAGE_SIZE,
           sort: ['reference,asc'],
+          statut: OT_EXTERNE_STATUT,
           search: this.otExterneSearchTerm,
         })
         .subscribe({
@@ -1986,7 +2007,9 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
     const items = res.body ?? [];
 
     this.otExterneTotalItems = Number(res.headers.get('X-Total-Count') ?? items.length);
-    this.otExterneResults = reset ? items : [...this.otExterneResults, ...items];
+    const merged = reset ? items : [...this.otExterneResults, ...items];
+    this.otExterneResults =
+      this.selectedOtExterne && !merged.some(o => o.id === this.selectedOtExterne!.id) ? [this.selectedOtExterne, ...merged] : merged;
     this.loadingOtExternes = false;
   }
 
@@ -2098,10 +2121,10 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   }
 
   openOtExterneModal(): void {
-    const modeleOtId = this.selectedModelPhase?.id;
+    const affaireId = this.selectedAffaire?.id ?? this.editForm.get('affaireId')?.value;
 
-    if (modeleOtId === null || modeleOtId === undefined) {
-      this.showOtExterneError("Veuillez d'abord sélectionner un motif avant de choisir un OT externe.");
+    if (affaireId === null || affaireId === undefined) {
+      this.showOtExterneError("Veuillez d'abord sélectionner un projet avant de choisir un OT externe.");
       return;
     }
 
@@ -2112,7 +2135,8 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       windowClass: 'ot-externe-selector-modal-window',
     });
 
-    modalRef.componentInstance.modeleOtId = modeleOtId;
+    modalRef.componentInstance.affaireId = Number(affaireId);
+    modalRef.componentInstance.statut = OT_EXTERNE_STATUT;
     modalRef.componentInstance.modalTitle = 'Sélectionner un OT externe';
 
     modalRef.result
@@ -3336,6 +3360,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
             this.loadRessources(societeId);
             // loadSocieteIdsTechniciens charge aussi les responsables (principale + intermédiaires)
             this.loadSocieteIdsTechniciens(affaire);
+            this.loadOtExternes('');
           }
         },
       });

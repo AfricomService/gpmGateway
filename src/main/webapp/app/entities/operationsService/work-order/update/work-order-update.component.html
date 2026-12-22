@@ -135,8 +135,60 @@
               </div>
             </div>
 
-            <!-- LIGNE 2 : MOTIF (liste de tous les ModelPhaseOT) -->
+            <!-- LIGNE 2 : OT EXTERNE (à gauche, filtré par l'affaire sélectionnée et statut ExecutionDesTravaux) + MOTIF (à droite) -->
             <div class="row">
+              <!-- OT EXTERNE -->
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="field_otExterne">OT Externe</label>
+
+                <!-- ID réel de l'OT externe -->
+                <input type="hidden" formControlName="otExterneId" data-cy="otExterneId" />
+
+                <div class="cu-affaire-selector">
+                  <ng-select
+                    id="field_otExterne"
+                    data-cy="otExterne"
+                    name="otExterne"
+                    class="custom-ng-select"
+                    [items]="otExterneResults"
+                    bindLabel="reference"
+                    [compareWith]="compareOtExterne"
+                    [searchable]="true"
+                    [clearable]="true"
+                    [disabled]="!canWrite"
+                    [loading]="loadingOtExternes"
+                    [typeahead]="otExterneSearch$"
+                    [readonly]="!selectedAffaire"
+                    (scrollToEnd)="onOtExterneScrollToEnd()"
+                    [placeholder]="selectedAffaire ? 'Rechercher un OT externe...' : 'Sélectionnez d\'abord un projet'"
+                    notFoundText="Aucun OT externe en exécution trouvé pour ce projet"
+                    loadingText="Chargement..."
+                    [ngModel]="selectedOtExterne"
+                    [ngModelOptions]="{ standalone: true }"
+                    (change)="onOtExterneSelectChange($event)"
+                  >
+                    <ng-template ng-option-tmp let-item="item">
+                      <div>{{ item.reference }}</div>
+                      <small class="text-muted" *ngIf="item.lieu">{{ item.lieu }}</small>
+                    </ng-template>
+                  </ng-select>
+
+                  <button
+                    *ngIf="canWrite"
+                    type="button"
+                    class="btn-cu-affaire-modal"
+                    title="Rechercher un OT externe"
+                    aria-label="Rechercher un OT externe"
+                    (click)="openOtExterneModal()"
+                  >
+                    <fa-icon icon="search"></fa-icon>
+                  </button>
+                </div>
+
+                <div *ngIf="otExterneError" class="cu-technicien-error">{{ otExterneError }}</div>
+              </div>
+
+              <!-- MOTIF (liste de tous les ModelPhaseOT) -->
               <div class="col-md-6 mb-3">
                 <label class="form-label" for="field_modelPhase">Motif</label>
 
@@ -164,57 +216,6 @@
                     <small class="text-muted" *ngIf="item.description">{{ item.description }}</small>
                   </ng-template>
                 </ng-select>
-              </div>
-
-              <!-- OT EXTERNE : filtré par le motif sélectionné (modeleOtId) -->
-              <div class="col-md-6 mb-3">
-                <label class="form-label" for="field_otExterne">OT Externe</label>
-
-                <!-- ID réel de l'OT externe -->
-                <input type="hidden" formControlName="otExterneId" data-cy="otExterneId" />
-
-                <div class="cu-affaire-selector">
-                  <ng-select
-                    id="field_otExterne"
-                    data-cy="otExterne"
-                    name="otExterne"
-                    class="custom-ng-select"
-                    [items]="otExterneResults"
-                    bindLabel="reference"
-                    [compareWith]="compareOtExterne"
-                    [searchable]="true"
-                    [clearable]="true"
-                    [disabled]="!canWrite"
-                    [loading]="loadingOtExternes"
-                    [typeahead]="otExterneSearch$"
-                    [readonly]="!selectedModelPhase"
-                    (scrollToEnd)="onOtExterneScrollToEnd()"
-                    [placeholder]="selectedModelPhase ? 'Rechercher un OT externe...' : 'Sélectionnez d\'abord un motif'"
-                    notFoundText="Aucun OT externe trouvé pour ce motif"
-                    loadingText="Chargement..."
-                    [ngModel]="selectedOtExterne"
-                    [ngModelOptions]="{ standalone: true }"
-                    (change)="onOtExterneSelectChange($event)"
-                  >
-                    <ng-template ng-option-tmp let-item="item">
-                      <div>{{ item.reference }}</div>
-                      <small class="text-muted" *ngIf="item.lieu">{{ item.lieu }}</small>
-                    </ng-template>
-                  </ng-select>
-
-                  <button
-                    *ngIf="canWrite"
-                    type="button"
-                    class="btn-cu-affaire-modal"
-                    title="Rechercher un OT externe"
-                    aria-label="Rechercher un OT externe"
-                    (click)="openOtExterneModal()"
-                  >
-                    <fa-icon icon="search"></fa-icon>
-                  </button>
-                </div>
-
-                <div *ngIf="otExterneError" class="cu-technicien-error">{{ otExterneError }}</div>
               </div>
             </div>
 

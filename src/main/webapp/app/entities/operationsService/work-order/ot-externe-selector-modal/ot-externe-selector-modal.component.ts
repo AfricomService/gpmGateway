@@ -16,10 +16,12 @@ const OT_EXTERNE_PAGE_SIZE = 20;
 })
 export class OtExterneSelectorModalComponent implements OnInit, OnDestroy {
   /**
-   * Id du modèle de phases (Motif) sélectionné, injecté par le composant appelant via
-   * `modalRef.componentInstance.modeleOtId = ...`.
+   * Id de l'affaire (Projet) sélectionnée, injecté par le composant appelant via
+   * `modalRef.componentInstance.affaireId = ...`.
    */
-  @Input() modeleOtId: number | null = null;
+  @Input() affaireId: number | null = null;
+
+  @Input() statut = 'ExecutionDesTravaux';
 
   @Input() modalTitle = 'Sélectionner un OT externe';
 
@@ -51,7 +53,7 @@ export class OtExterneSelectorModalComponent implements OnInit, OnDestroy {
   }
 
   loadOtExternes(search: string): void {
-    if (this.modeleOtId === null || this.modeleOtId === undefined) {
+    if (this.affaireId === null || this.affaireId === undefined) {
       this.otExternes = [];
       this.loading = false;
       return;
@@ -60,10 +62,11 @@ export class OtExterneSelectorModalComponent implements OnInit, OnDestroy {
     this.loading = true;
 
     this.otExterneService
-      .findByModeleOt(this.modeleOtId, {
+      .findByAffaire(this.affaireId, {
         page: 0,
         size: OT_EXTERNE_PAGE_SIZE,
         sort: ['reference,asc'],
+        statut: this.statut,
         search,
       })
       .subscribe({
