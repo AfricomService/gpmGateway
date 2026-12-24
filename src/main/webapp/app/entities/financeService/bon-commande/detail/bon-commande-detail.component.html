@@ -134,7 +134,7 @@
           <button type="button" class="cu-accordion-header" (click)="togglePanel('client')">
             <span class="cu-accordion-header-left">
               <fa-icon icon="building" class="cu-accordion-icon"></fa-icon>
-              <span>Information Client</span>
+              <span>Informations Client</span>
             </span>
             <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
           </button>
@@ -145,33 +145,19 @@
               <div class="cu-client-col">
                 <div class="cu-client-col-header">
                   <div class="cu-client-col-title">Client Final</div>
+                  <button type="button" class="btn-cu-details" *ngIf="selectedClientInfo" (click)="openClientDetailsModal()">
+                    <fa-icon icon="ellipsis-h"></fa-icon>&nbsp;Voir plus
+                  </button>
                 </div>
 
                 <div class="cu-client-field">
                   <label class="form-label fw-bold">Client</label>
-                  <div class="cu-static-field">
-                    {{ loadingClientInfo ? 'Chargement...' : selectedClientInfo?.raisonSociale || '—' }}
-                  </div>
-                </div>
-
-                <div class="cu-client-field">
-                  <label class="form-label">Matricule Fiscale</label>
-                  <div class="cu-static-field">{{ selectedClientInfo?.identifiantUnique || '—' }}</div>
-                </div>
-
-                <div class="cu-client-field">
-                  <label class="form-label">Adresse</label>
-                  <div class="cu-static-field">{{ selectedClientInfo?.adresse || '—' }}</div>
-                </div>
-
-                <div class="cu-client-field">
-                  <label class="form-label">Téléphone</label>
-                  <div class="cu-static-field">{{ selectedClientInfo?.telephone || '—' }}</div>
-                </div>
-
-                <div class="cu-client-field">
-                  <label class="form-label">Email</label>
-                  <div class="cu-static-field">{{ selectedClientInfo?.email || '—' }}</div>
+                  <input
+                    type="text"
+                    class="form-control"
+                    [value]="loadingClientInfo ? 'Chargement...' : selectedClientInfo?.raisonSociale || '—'"
+                    readonly
+                  />
                 </div>
               </div>
 
@@ -179,33 +165,24 @@
               <div class="cu-client-col">
                 <div class="cu-client-col-header">
                   <div class="cu-client-col-title">Client Demandeur</div>
+                  <button
+                    type="button"
+                    class="btn-cu-details"
+                    *ngIf="selectedClientCommandeInfo"
+                    (click)="openClientCommandeDetailsModal()"
+                  >
+                    <fa-icon icon="ellipsis-h"></fa-icon>&nbsp;Voir plus
+                  </button>
                 </div>
 
                 <div class="cu-client-field">
                   <label class="form-label fw-bold">Client Demandeur</label>
-                  <div class="cu-static-field">
-                    {{ loadingClientCommandeInfo ? 'Chargement...' : selectedClientCommandeInfo?.raisonSociale || '—' }}
-                  </div>
-                </div>
-
-                <div class="cu-client-field">
-                  <label class="form-label">Matricule Fiscale</label>
-                  <div class="cu-static-field">{{ selectedClientCommandeInfo?.identifiantUnique || '—' }}</div>
-                </div>
-
-                <div class="cu-client-field">
-                  <label class="form-label">Adresse</label>
-                  <div class="cu-static-field">{{ selectedClientCommandeInfo?.adresse || '—' }}</div>
-                </div>
-
-                <div class="cu-client-field">
-                  <label class="form-label">Téléphone</label>
-                  <div class="cu-static-field">{{ selectedClientCommandeInfo?.telephone || '—' }}</div>
-                </div>
-
-                <div class="cu-client-field">
-                  <label class="form-label">Email</label>
-                  <div class="cu-static-field">{{ selectedClientCommandeInfo?.email || '—' }}</div>
+                  <input
+                    type="text"
+                    class="form-control"
+                    [value]="loadingClientCommandeInfo ? 'Chargement...' : selectedClientCommandeInfo?.raisonSociale || '—'"
+                    readonly
+                  />
                 </div>
               </div>
             </div>
@@ -435,3 +412,42 @@
     </ng-container>
   </div>
 </div>
+
+<!-- MODALS DETAILS CLIENT (lecture seule) -->
+<ng-template #clientDetailsModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Détails Client Final</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body" *ngIf="selectedClientInfo">
+    <div class="row g-3">
+      <div class="col-md-6"><strong>Raison sociale :</strong> {{ selectedClientInfo.raisonSociale || '—' }}</div>
+      <div class="col-md-6"><strong>Matricule fiscal :</strong> {{ selectedClientInfo.identifiantUnique || '—' }}</div>
+      <div class="col-md-6"><strong>Email :</strong> {{ selectedClientInfo.email || '—' }}</div>
+      <div class="col-md-6"><strong>Téléphone :</strong> {{ selectedClientInfo.telephone || '—' }}</div>
+      <div class="col-12"><strong>Adresse :</strong> {{ selectedClientInfo.adresse || '—' }}</div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="modal.close()">Fermer</button>
+  </div>
+</ng-template>
+
+<ng-template #clientCommandeDetailsModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Détails Client Demandeur</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body" *ngIf="selectedClientCommandeInfo">
+    <div class="row g-3">
+      <div class="col-md-6"><strong>Raison sociale :</strong> {{ selectedClientCommandeInfo.raisonSociale || '—' }}</div>
+      <div class="col-md-6"><strong>Matricule fiscal :</strong> {{ selectedClientCommandeInfo.identifiantUnique || '—' }}</div>
+      <div class="col-md-6"><strong>Email :</strong> {{ selectedClientCommandeInfo.email || '—' }}</div>
+      <div class="col-md-6"><strong>Téléphone :</strong> {{ selectedClientCommandeInfo.telephone || '—' }}</div>
+      <div class="col-12"><strong>Adresse :</strong> {{ selectedClientCommandeInfo.adresse || '—' }}</div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="modal.close()">Fermer</button>
+  </div>
+</ng-template>

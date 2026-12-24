@@ -3648,6 +3648,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       size: 'lg',
       centered: true,
       backdrop: 'static',
+      windowClass: 'cu-form-modal-window',
     });
   }
 
@@ -3873,6 +3874,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       size: 'lg',
       centered: true,
       backdrop: 'static',
+      windowClass: 'cu-form-modal-window',
     });
   }
 

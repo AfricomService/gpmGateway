@@ -1464,3 +1464,75 @@ textarea.cu-input {
     cursor: not-allowed;
   }
 }
+// ===== Modales Demande espèce & Dépense diverse =====
+::ng-deep .cu-form-modal-window {
+  --cp-accent: #2f6fed;
+  --cp-accent-hover: #4f86f2;
+  --cp-accent-soft: rgba(47, 111, 237, 0.1);
+  --cp-text: #1a2233;
+  --cp-text-muted: #5b6475;
+  --cp-border: #d5d9e2;
+  --cp-surface: #ffffff;
+  --cp-surface-hover: #f4f6fa;
+
+  .form-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--cp-text-muted);
+    margin-bottom: 0.25rem;
+  }
+
+  .form-control,
+  .ng-select .ng-select-container {
+    min-height: 42px;
+    border: 1px solid var(--cp-border);
+    border-radius: 8px;
+  }
+
+  .form-control:focus,
+  .ng-select.ng-select-focused .ng-select-container {
+    border-color: var(--cp-accent);
+    box-shadow: 0 0 0 3px var(--cp-accent-soft);
+  }
+
+  .btn-cu-affaire-modal {
+    border: 1px solid var(--cp-border);
+    border-radius: 8px;
+  }
+
+  .modal-footer {
+    .btn {
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 0.5rem 1rem;
+    }
+
+    .btn-outline-secondary {
+      background: var(--cp-surface);
+      border: 1px solid var(--cp-border);
+      color: var(--cp-text-muted);
+
+      &:hover:not(:disabled) {
+        background: var(--cp-surface-hover);
+        border-color: var(--cp-accent);
+        color: var(--cp-text);
+      }
+    }
+
+    .btn-primary {
+      background: var(--cp-accent);
+      border: 1px solid var(--cp-accent);
+      color: #ffffff;
+
+      &:hover:not(:disabled) {
+        background: var(--cp-accent-hover);
+        border-color: var(--cp-accent-hover);
+      }
+
+      &:disabled {
+        opacity: 0.55;
+      }
+    }
+  }
+}
