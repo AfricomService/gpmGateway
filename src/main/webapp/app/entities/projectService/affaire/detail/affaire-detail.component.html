@@ -52,18 +52,6 @@
               <span class="cu-label">Responsable projet</span>
               <div class="cu-field">{{ responsableName || affaire.responsableProjetUserLogin || '—' }}</div>
             </div>
-            <div class="col-md-6 mb-2">
-              <span class="cu-label">N° affaire</span>
-              <div class="cu-field">{{ affaire.numAffaire || '—' }}</div>
-            </div>
-            <div class="col-md-6 mb-2">
-              <span class="cu-label">Bon de commande</span>
-              <div class="cu-field">{{ affaire.bonDeCommande || '—' }}</div>
-            </div>
-            <div class="col-md-6 mb-2" *jhiHasAnyAuthority="Authority.CAN_SEE_PRICE">
-              <span class="cu-label">Montant</span>
-              <div class="cu-field">{{ affaire.montant ?? '—' }} {{ affaire.devise }}</div>
-            </div>
             <div class="col-12 mb-2">
               <span class="cu-label">Agence client</span>
               <div class="cu-field cu-chips">
@@ -133,14 +121,6 @@
                   Prix HT : {{ article.prixUnitHT }} DT - Prix achat : {{ article.prixAchat }} DT
                 </span>
               </span>
-              <span class="cu-qty" *ngIf="quantites.get(article.id!) as q">
-                <span
-                  >Contractuelle : <strong>{{ q.quantiteContractuelle ?? '—' }}</strong></span
-                >
-                <span
-                  >Réalisée : <strong>{{ q.quantiteRealisee ?? '—' }}</strong></span
-                >
-              </span>
             </button>
             <div class="cu-empty" *ngIf="!articles.length">Aucun article trouvé</div>
           </div>
@@ -200,59 +180,6 @@
               </span>
             </div>
             <div class="cu-empty" *ngIf="!rapportTemplates.length">Aucun modèle de rapport associé à cette affaire</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Matrice -->
-      <div class="cu-accordion-item" [class.open]="isSectionOpen('matrice')">
-        <button type="button" class="cu-accordion-header" (click)="toggleSection('matrice')">
-          <span class="cu-accordion-header-left">
-            <fa-icon icon="tag" class="cu-accordion-icon"></fa-icon>Matrice
-            <span class="cu-accordion-count" *ngIf="matrice.length">{{ matrice.length }}</span>
-          </span>
-          <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
-        </button>
-        <div class="cu-accordion-body" *ngIf="isSectionOpen('matrice')">
-          <div class="cu-item-list">
-            <button type="button" class="cu-item-card" *ngFor="let m of matrice" (click)="navigateToMatrice(m.id)">
-              <span
-                ><strong>{{ m.ville?.nom || '—' }}</strong> — {{ m.zone?.nom || '—' }}</span
-              >
-              <span class="cu-qty" *jhiHasAnyAuthority="Authority.CAN_SEE_PRICE">
-                <span
-                  >Tarif base : <strong>{{ m.tarifBase ?? '—' }} DT</strong></span
-                >
-                <span
-                  >Tarif nuit : <strong>{{ m.tarifMissionNuit ?? '—' }} DT</strong></span
-                >
-              </span>
-            </button>
-            <div class="cu-empty" *ngIf="!matrice.length">Aucune ligne de facturation</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Budget -->
-      <div class="cu-accordion-item" [class.open]="isSectionOpen('budget')" *jhiHasAnyAuthority="Authority.CAN_SEE_PRICE">
-        <button type="button" class="cu-accordion-header" (click)="toggleSection('budget')">
-          <span class="cu-accordion-header-left"><fa-icon icon="file-alt" class="cu-accordion-icon"></fa-icon>Budget</span>
-          <fa-icon icon="chevron-down" class="cu-accordion-chevron"></fa-icon>
-        </button>
-        <div class="cu-accordion-body" *ngIf="isSectionOpen('budget')">
-          <div class="row">
-            <div class="col-md-4 mb-2">
-              <span class="cu-label">Vente</span>
-              <div class="cu-field">{{ affaire.montantVente ?? '—' }} DT</div>
-            </div>
-            <div class="col-md-4 mb-2">
-              <span class="cu-label">Matériel</span>
-              <div class="cu-field">{{ affaire.montantBudgetaireMateriel ?? '—' }} DT</div>
-            </div>
-            <div class="col-md-4 mb-2">
-              <span class="cu-label">Service</span>
-              <div class="cu-field">{{ affaire.montantBudgetaireService ?? '—' }} DT</div>
-            </div>
           </div>
         </div>
       </div>

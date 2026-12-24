@@ -121,8 +121,8 @@
         *ngFor="let affaire of filteredAffaires; trackBy: trackId"
         class="affaire-card"
         data-cy="entityTable"
-        [title]="affaire.canWrite ? 'Double-cliquer pour éditer' : 'Double-cliquer pour consulter'"
-        (dblclick)="goToEdit(affaire)"
+        title="Double-cliquer pour consulter"
+        (dblclick)="goToView(affaire)"
       >
         <div class="affaire-card-header">
           <h3 class="affaire-title">{{ affaire.identifiantUnique }}</h3>
@@ -191,8 +191,8 @@
           <tr
             *ngFor="let affaire of filteredAffaires; trackBy: trackId"
             data-cy="entityTable"
-            [title]="affaire.canWrite ? 'Double-cliquer pour éditer' : 'Double-cliquer pour consulter'"
-            (dblclick)="goToEdit(affaire)"
+            title="Double-cliquer pour consulter"
+            (dblclick)="goToView(affaire)"
           >
             <td>{{ affaire.identifiantUnique }}</td>
             <td>{{ affaire.designationAffaire }}</td>

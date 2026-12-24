@@ -7,10 +7,6 @@ import { IAffaire } from '../affaire.model';
 import { AffaireService } from '../service/affaire.service';
 import { AffaireRapportTemplateService, IRapportTemplate } from '../service/affaire-rapport-template.service';
 import { IArticle } from 'app/entities/projectService/article/article.model';
-import { AffaireArticleService } from 'app/entities/projectService/affaire-article/service/affaire-article.service';
-import { IAffaireArticle } from 'app/entities/projectService/affaire-article/affaire-article.model';
-import { IMatriceFacturation } from 'app/entities/projectService/matrice-facturation/matrice-facturation.model';
-import { MatriceFacturationService } from 'app/entities/projectService/matrice-facturation/service/matrice-facturation.service';
 import { SocieteService } from 'app/entities/projectService/societe/service/societe.service';
 import { ISociete } from 'app/entities/projectService/societe/societe.model';
 import { ClientService } from 'app/entities/projectService/client/service/client.service';
@@ -18,7 +14,7 @@ import { BonCommandeService } from 'app/entities/financeService/bon-commande/ser
 import { IAgence } from 'app/entities/projectService/agence/agence.model';
 import { Authority } from 'app/config/authority.constants';
 
-type Section = 'general' | 'dates' | 'articles' | 'societes' | 'rapportTemplates' | 'matrice' | 'budget';
+type Section = 'general' | 'dates' | 'articles' | 'societes' | 'rapportTemplates';
 
 @Component({
   selector: 'jhi-affaire-detail',
@@ -36,10 +32,8 @@ export class AffaireDetailComponent implements OnInit, OnDestroy {
   agencesClient: IAgence[] = [];
   societesAssociees: ISociete[] = [];
   rapportTemplates: IRapportTemplate[] = [];
-  matrice: IMatriceFacturation[] = [];
 
   articles: IArticle[] = [];
-  quantites = new Map<number, IAffaireArticle>();
   articlesTotalItems = 0;
   articlesPage = 1;
   articlesItemsPerPage = 5;
@@ -53,8 +47,6 @@ export class AffaireDetailComponent implements OnInit, OnDestroy {
     protected activatedRoute: ActivatedRoute,
     protected router: Router,
     protected affaireService: AffaireService,
-    protected affaireArticleService: AffaireArticleService,
-    protected matriceFacturationService: MatriceFacturationService,
     protected societeService: SocieteService,
     protected clientService: ClientService,
     protected bonCommandeService: BonCommandeService,
@@ -127,10 +119,6 @@ export class AffaireDetailComponent implements OnInit, OnDestroy {
     this.openInNewTab('/article', id);
   }
 
-  navigateToMatrice(id: number | undefined | null): void {
-    this.openInNewTab('/matrice-facturation', id);
-  }
-
   previousState(): void {
     window.history.back();
   }
@@ -162,12 +150,7 @@ export class AffaireDetailComponent implements OnInit, OnDestroy {
     const affaireId = affaire.id;
     this.loadArticles();
 
-    // Quantités contractuelles / réalisées, indexées par id d'article
-    this.affaireArticleService.findByAffaireId(affaireId).subscribe(res => {
-      this.quantites = new Map((res.body ?? []).map(a => [a.article?.id as number, a]));
-    });
     this.societeService.findAllSocieteByAffaireId({ affaireId }).subscribe(res => (this.societesAssociees = res.body ?? []));
-    this.matriceFacturationService.findMatriceByAffaireId(affaireId).subscribe(res => (this.matrice = res.body ?? []));
 
     this.affaireRapportTemplateService.getAssignedTemplateIds(affaireId).subscribe(ids => {
       this.affaireRapportTemplateService.getAllTemplates().subscribe(templates => {

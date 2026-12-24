@@ -81,10 +81,10 @@
                     [ngModelOptions]="{ standalone: true }"
                     (change)="onAffaireSelectChange($event)"
                   >
-                    <ng-template ng-label-tmp let-item="item"> {{ item.designationAffaire }} (N° {{ item.numAffaire }}) </ng-template>
+                    <ng-template ng-label-tmp let-item="item"> {{ item.identifiantUnique }} - {{ item.designationAffaire }} </ng-template>
                     <ng-template ng-option-tmp let-item="item">
                       <div>{{ item.designationAffaire }}</div>
-                      <small class="text-muted">N° {{ item.numAffaire }}</small>
+                      <small class="text-muted">{{ item.identifiantUnique }}</small>
                     </ng-template>
                   </ng-select>
 
