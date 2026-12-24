@@ -215,45 +215,58 @@
 
           <div class="cu-accordion-body" *ngIf="isPanelOpen('equipes')">
             <div class="cu-equipes-grid">
+              <!-- Bouton Voir plus : Valideur & Coordinateur -->
+              <div class="cu-detail-toolbar">
+                <button type="button" class="btn-cu-details" (click)="openEquipesDetailsModal()">
+                  <fa-icon icon="ellipsis-h"></fa-icon>&nbsp;Voir plus
+                </button>
+              </div>
+
               <div class="cu-equipes-head">
-                <div>Rôle</div>
                 <div>Personne</div>
+                <div>Rôle</div>
                 <div>Note mission</div>
                 <div></div>
               </div>
 
+              <!-- RESPONSABLE MISSION -->
               <div class="cu-equipes-row">
-                <div class="cu-equipes-label">Responsable mission</div>
-                <div class="cu-equipes-value">{{ selectedResponsable?.nomPrenom || '—' }}</div>
-                <div class="cu-equipes-note-cell">{{ getMission(selectedResponsable)?.noteMission ?? '—' }}</div>
-                <div class="cu-equipes-actions"></div>
-              </div>
-
-              <div class="cu-equipes-row">
-                <div class="cu-equipes-label">Techniciens</div>
                 <div class="cu-equipes-value">
-                  <div class="cu-equipes-line" *ngFor="let t of selectedTechniciens">{{ t.nomPrenom }}</div>
-                  <span *ngIf="selectedTechniciens.length === 0">—</span>
+                  <div class="cu-equipes-line">{{ selectedResponsable?.nomPrenom || '—' }}</div>
                 </div>
+                <div class="cu-equipes-label">Responsable mission</div>
                 <div class="cu-equipes-note-cell">
-                  <div class="cu-equipes-line" *ngFor="let t of selectedTechniciens">
-                    {{ getMission(t)?.noteMission ?? '—' }}
+                  <div class="cu-equipes-line" *ngIf="selectedResponsable">
+                    <input
+                      type="text"
+                      class="form-control form-control-sm cu-equipes-note"
+                      aria-label="Note mission"
+                      [value]="getMission(selectedResponsable)?.noteMission ?? '—'"
+                      readonly
+                    />
                   </div>
                 </div>
                 <div class="cu-equipes-actions"></div>
               </div>
 
+              <!-- TECHNICIENS -->
               <div class="cu-equipes-row">
-                <div class="cu-equipes-label">Valideur</div>
-                <div class="cu-equipes-value">{{ selectedValideur?.nomPrenom || '—' }}</div>
-                <div class="cu-equipes-note-cell"></div>
-                <div class="cu-equipes-actions"></div>
-              </div>
-
-              <div class="cu-equipes-row">
-                <div class="cu-equipes-label">Coordinateur</div>
-                <div class="cu-equipes-value">{{ selectedCoordinateur?.nomPrenom || '—' }}</div>
-                <div class="cu-equipes-note-cell"></div>
+                <div class="cu-equipes-value">
+                  <div class="cu-equipes-line" *ngFor="let t of selectedTechniciens">{{ t.nomPrenom }}</div>
+                  <div class="cu-equipes-line" *ngIf="selectedTechniciens.length === 0">—</div>
+                </div>
+                <div class="cu-equipes-label">Techniciens</div>
+                <div class="cu-equipes-note-cell">
+                  <div class="cu-equipes-line" *ngFor="let t of selectedTechniciens">
+                    <input
+                      type="text"
+                      class="form-control form-control-sm cu-equipes-note"
+                      aria-label="Note mission"
+                      [value]="getMission(t)?.noteMission ?? '—'"
+                      readonly
+                    />
+                  </div>
+                </div>
                 <div class="cu-equipes-actions"></div>
               </div>
             </div>
@@ -549,5 +562,42 @@
   </div>
   <div class="modal-footer">
     <button type="button" class="btn btn-light" (click)="modal.close()">Fermer</button>
+  </div>
+</ng-template>
+<!-- MODAL : Equipes — Valideur & Coordinateur (lecture seule) -->
+<ng-template #equipesDetailsModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">Détails — Valideur &amp; Coordinateur</h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+
+  <div class="modal-body">
+    <div class="cu-equipes-grid cu-equipes-grid-modal">
+      <div class="cu-equipes-head">
+        <div>Personne</div>
+        <div>Rôle</div>
+        <div></div>
+      </div>
+
+      <div class="cu-equipes-row">
+        <div class="cu-equipes-value">
+          <div class="cu-equipes-line">{{ selectedValideur?.nomPrenom || '—' }}</div>
+        </div>
+        <div class="cu-equipes-label">Valideur</div>
+        <div class="cu-equipes-actions"></div>
+      </div>
+
+      <div class="cu-equipes-row">
+        <div class="cu-equipes-value">
+          <div class="cu-equipes-line">{{ selectedCoordinateur?.nomPrenom || '—' }}</div>
+        </div>
+        <div class="cu-equipes-label">Coordinateur</div>
+        <div class="cu-equipes-actions"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" (click)="modal.dismiss()">Fermer</button>
   </div>
 </ng-template>
