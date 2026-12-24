@@ -1536,3 +1536,6 @@ textarea.cu-input {
     }
   }
 }
+::ng-deep .equipes-details-modal-window.equipes-details-readonly .modal-body {
+  min-height: 0;
+}
