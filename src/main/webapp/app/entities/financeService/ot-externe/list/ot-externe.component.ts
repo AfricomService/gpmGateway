@@ -152,10 +152,9 @@ export class OtExterneComponent implements OnInit, OnDestroy {
     this.expandedGroup = this.expandedGroup === item.label ? null : item.label;
   }
 
-  /** Double-clic sur une ligne : ouvre l'écran d'édition (ou de consultation si pas de droit d'écriture). */
+  /** Double-clic sur une ligne : ouvre toujours la vue en consultation. */
   onRowDoubleClick(otExterne: IOtExterne): void {
-    // Pour forcer toujours l'édition : this.router.navigate(['/ot-externe', otExterne.id, 'edit']);
-    this.router.navigate(['/ot-externe', otExterne.id, otExterne.canWrite ? 'edit' : 'view']);
+    this.router.navigate(['/ot-externe', otExterne.id, 'view']);
   }
 
   delete(otExterne: IOtExterne): void {

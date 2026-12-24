@@ -94,9 +94,9 @@ export class AffaireComponent implements OnInit {
       });
   }
 
-  /** Called on double-click on a card or a row: edit when writable, view when read-only. */
-  goToEdit(affaire: IAffaire): void {
-    this.router.navigate(['/affaire', affaire.id, affaire.canWrite ? 'edit' : 'view']);
+  /** Called on double-click on a card or a row: always opens the read-only view. */
+  goToView(affaire: IAffaire): void {
+    this.router.navigate(['/affaire', affaire.id, 'view']);
   }
 
   navigateToWithComponentValues(): void {

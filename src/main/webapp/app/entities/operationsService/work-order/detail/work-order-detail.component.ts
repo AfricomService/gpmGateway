@@ -37,6 +37,7 @@ import { ParametreWOService } from 'app/entities/operationsService/parametre-wo/
 import { StatusStep } from 'app/shared/status-stepper/status-stepper.component';
 import { StatusStepperService } from 'app/shared/status-stepper/status-stepper.service';
 import { AccountService } from 'app/core/auth/account.service';
+import { Authority } from 'app/config/authority.constants';
 import { IWorkOrder } from '../work-order.model';
 import { IWoArticles } from '../wo-articles.model';
 import { WoArticlesService } from '../service/wo-articles.service';
@@ -188,8 +189,11 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
     return 'rm-status-default';
   }
 
-  get canWrite(): boolean {
-    return this.workOrder?.canWrite ?? false;
+  get canEdit(): boolean {
+    return (
+      (this.workOrder?.canWrite ?? false) ||
+      (this.currentStatut === StatutWO.Fin && this.accountService.hasAnyAuthority([Authority.ADMIN, Authority.CAN_ACTIVATE_WO]))
+    );
   }
 
   /** Masque l'accordéon « Options de déplacement » pour les utilisateurs ayant le rôle ROLE_CLIENT. */

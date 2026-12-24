@@ -329,6 +329,7 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
       }
       if (otExterne) {
         this.updateForm(otExterne);
+        this.toggleEditMode(); // ouvre directement en mode édition
       } else {
         // NOUVEL OT : mode édition immédiat
         this.isEditMode = true;
@@ -740,6 +741,13 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (this.editForm.invalid) {
+      // Affiche les messages "obligatoire" sous les champs vides
+      this.editForm.markAllAsTouched();
+      this.openPanels.add('global');
+      return;
+    }
+
     this.isSaving = true;
     const otExterne = this.otExterneFormService.getOtExterne(this.editForm);
 
@@ -824,6 +832,12 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
   // ================================
   selectAffaire(affaire: IAffaire): void {
     const clientId = affaire.client?.id ?? null;
+
+    // Le BC dépend de l'affaire : on le vide si l'affaire change
+    if (this.editForm.controls.affaireId.value !== affaire.id) {
+      this.selectedBonCommande = null;
+      this.editForm.patchValue({ bonCommandeId: null });
+    }
 
     this.editForm.patchValue({
       affaireId: affaire.id,
@@ -1212,9 +1226,16 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
     });
   }
 
+  private goToViewAfterCreation(otExterneId: number): void {
+    // Pour un OT existant, on reste sur la page edit (en lecture)
+    if (!this.isExistingOt()) {
+      void this.router.navigate([OT_EXTERNES_LIST_URL, otExterneId, 'view'], { replaceUrl: true });
+    }
+  }
+
   private persistPendingOtArticlesThenNavigate(otExterneId: number): void {
     if (this.pendingOtArticles.length === 0) {
-      this.router.navigate([OT_EXTERNES_LIST_URL, otExterneId, 'edit']);
+      this.goToViewAfterCreation(otExterneId);
       return;
     }
 
@@ -1233,11 +1254,11 @@ export class OtExterneUpdateComponent implements OnInit, OnDestroy {
     forkJoin(creates).subscribe({
       next: () => {
         this.pendingOtArticles = [];
-        this.router.navigate([OT_EXTERNES_LIST_URL, otExterneId, 'edit']);
+        this.goToViewAfterCreation(otExterneId);
       },
       error: () => {
-        alert("Certains articles n'ont pas pu être associés. Vous pouvez réessayer depuis l'accordéon Modèle OT et phases.");
-        this.router.navigate([OT_EXTERNES_LIST_URL, otExterneId, 'edit']);
+        alert("Certains articles n'ont pas pu être associés. Vous pouvez réessayer depuis la page de modification de l'OT.");
+        this.goToViewAfterCreation(otExterneId);
       },
     });
   }

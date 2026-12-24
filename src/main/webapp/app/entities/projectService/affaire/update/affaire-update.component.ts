@@ -2,8 +2,8 @@ import { Component, OnInit, ViewChild, TemplateRef } from '@angular/core';
 import { HttpResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Location } from '@angular/common';
-import { Observable, Subject } from 'rxjs';
-import { finalize, map, debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { Observable, Subject, of } from 'rxjs';
+import { finalize, map, debounceTime, distinctUntilChanged, switchMap, catchError, tap } from 'rxjs/operators';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import * as XLSX from 'xlsx';
 
@@ -143,6 +143,7 @@ export class AffaireUpdateComponent implements OnInit {
   private successMessageTimeout: ReturnType<typeof setTimeout> | null = null;
 
   private articleSearchSubject = new Subject<string>();
+  private societeResponsables$ = new Subject<number | null>();
 
   constructor(
     protected affaireService: AffaireService,
@@ -217,21 +218,6 @@ export class AffaireUpdateComponent implements OnInit {
       });
   }
 
-  private loadResponsables(societeId?: number | null | undefined): void {
-    this.loadingResponsables = true;
-
-    this.bonCommandeService.findResponsablesByRole(RESPONSABLE_ROLE_CODE, societeId).subscribe({
-      next: res => {
-        this.responsables = res.body ?? [];
-        this.loadingResponsables = false;
-      },
-      error: () => {
-        this.responsables = [];
-        this.loadingResponsables = false;
-      },
-    });
-  }
-
   private loadResponsableLabel(responsableId: number): void {
     this.bonCommandeService.findResponsableById(responsableId).subscribe({
       next: res => {
@@ -250,12 +236,27 @@ export class AffaireUpdateComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    // Charge la liste initiale des responsables (filtrée si une société est déjà présélectionnée dans le form)
-    this.loadResponsables(this.editForm.get('societeId')?.value);
+    this.societeResponsables$
+      .pipe(
+        distinctUntilChanged(),
+        tap(() => (this.loadingResponsables = true)),
+        switchMap(societeId =>
+          societeId
+            ? this.bonCommandeService.findResponsablesByRole(RESPONSABLE_ROLE_CODE, societeId).pipe(
+                map(res => res.body ?? []),
+                catchError(() => of([] as IContactSociete[]))
+              )
+            : of([] as IContactSociete[])
+        )
+      )
+      .subscribe(responsables => {
+        this.responsables = responsables;
+        this.loadingResponsables = false;
+      });
 
-    // Recharge la liste des responsables à chaque changement de société principale
+    this.societeResponsables$.next(this.editForm.get('societeId')?.value ?? null);
     this.editForm.get('societeId')?.valueChanges.subscribe((societeId: number | null | undefined) => {
-      this.loadResponsables(societeId ?? null);
+      this.societeResponsables$.next(societeId ?? null);
     });
 
     // Setup debounced search for the main articles list
@@ -288,6 +289,7 @@ export class AffaireUpdateComponent implements OnInit {
           this.societeService.find(this.affaire.societeId).subscribe(res => (this.primarySociete = res.body));
         }
         this.updateForm(affaire);
+        this.isEditMode = true;
       } else {
         // NEW affaire: force edit mode so the form is editable immediately
         this.isEditMode = true;
@@ -1095,71 +1097,56 @@ export class AffaireUpdateComponent implements OnInit {
   }
 
   protected subscribeToSaveResponse(result: Observable<HttpResponse<IAffaire>>, isCreation: boolean): void {
-    result.pipe(finalize(() => (this.isSaving = false))).subscribe({
-      next: res => {
-        const affaire = res.body;
-        if (!affaire) {
-          return;
-        }
-
-        if (isCreation && affaire.id !== null && this.selectedArticles.length > 0) {
-          const ids = this.selectedArticles.map(a => a.id).filter((id): id is number => id != null);
-          this.affaireService.replaceArticlesForAffaire(affaire.id, ids).subscribe({
-            next: () => this.onSaveSuccess(affaire, isCreation),
-            error: err => {
-              console.error(err);
-              this.onSaveSuccess(affaire, isCreation);
-            },
-          });
-        } else {
-          this.onSaveSuccess(affaire, isCreation);
-        }
-      },
-      error: err => {
-        console.error(err);
-      },
-    });
+    result
+      .pipe(
+        switchMap(res => (res.body && isCreation ? this.saveRelationsAfterCreate(res.body) : of(res.body))),
+        finalize(() => (this.isSaving = false))
+      )
+      .subscribe({
+        next: affaire => {
+          if (affaire) {
+            this.onSaveSuccess(affaire, isCreation);
+          }
+        },
+        error: err => console.error(err),
+      });
   }
 
-  assignRapportTemplatesAfterCreate(affaire: IAffaire, isCreation: boolean): void {
-    if (this.tempSelectedRapportTemplateIds.length > 0 && affaire.id !== null) {
-      this.affaireRapportTemplateService.setAssignedTemplateIds(affaire.id, [...this.tempSelectedRapportTemplateIds]).subscribe({
-        next: () => {
-          this.assignedRapportTemplateIds = [...this.tempSelectedRapportTemplateIds];
-          this.onSaveSuccess(affaire, isCreation);
-        },
-        error: err => {
-          console.error(err);
-          this.onSaveSuccess(affaire, isCreation);
-        },
-      });
-    } else {
-      this.onSaveSuccess(affaire, isCreation);
-    }
+  // Enregistre UNE seule fois les articles puis les modèles de rapport
+  private saveRelationsAfterCreate(affaire: IAffaire): Observable<IAffaire> {
+    const articleIds = this.selectedArticles.map(a => a.id).filter((id): id is number => id != null);
+    const templateIds = [...this.assignedRapportTemplateIds];
+
+    const ignoreError = (err: unknown): Observable<null> => {
+      console.error(err);
+      return of(null);
+    };
+
+    const articles$: Observable<unknown> = articleIds.length
+      ? this.affaireService.replaceArticlesForAffaire(affaire.id, articleIds).pipe(catchError(ignoreError))
+      : of(null);
+
+    const templates$: Observable<unknown> = templateIds.length
+      ? this.affaireRapportTemplateService.setAssignedTemplateIds(affaire.id, templateIds).pipe(catchError(ignoreError))
+      : of(null);
+
+    return articles$.pipe(
+      switchMap(() => templates$),
+      map(() => affaire)
+    );
   }
 
   protected onSaveSuccess(affaire: IAffaire, isCreation: boolean): void {
-    this.affaire = affaire;
-    this.updateForm(affaire);
-
-    if (isCreation && affaire.id !== null) {
-      const articleIds = this.selectedArticles.map(a => a.id).filter((id): id is number => id != null);
-
-      // 1. articles
-      this.affaireService.replaceArticlesForAffaire(affaire.id, articleIds).subscribe({
-        next: () => this.assignRapportTemplatesAfterCreate(affaire, isCreation),
-        error: err => {
-          console.error(err);
-          this.assignRapportTemplatesAfterCreate(affaire, isCreation);
-        },
-      });
-    } else {
-      this.onSaveSuccess(affaire, isCreation);
+    if (isCreation) {
+      // replaceUrl : le bouton "Retour" ne revient pas sur /affaire/new
+      void this.router.navigate(['/affaire', affaire.id, 'view'], { replaceUrl: true });
+      return;
     }
 
+    this.updateForm(affaire);
     this.loadSocietesAssociees();
 
-    this.successMessage = isCreation ? 'Affaire créée avec succès.' : 'Affaire mise à jour avec succès.';
+    this.successMessage = 'Affaire mise à jour avec succès.';
 
     if (this.successMessageTimeout) {
       clearTimeout(this.successMessageTimeout);
