@@ -696,3 +696,8 @@
     opacity: 1;
   }
 }
+.bc-card-item,
+.bc-row-clickable {
+  cursor: pointer;
+  user-select: none;
+}

@@ -142,7 +142,7 @@
                 <span class="bc-amount bc-amount-muted">{{ bonCommande.montantConsomme }}</span>
               </td>
               <td class="text-end" data-label="Actions">
-                <div class="bc-actions" *ngIf="bonCommande.canWrite">
+                <div class="bc-actions" *ngIf="bonCommande.canWrite" (dblclick)="$event.stopPropagation()">
                   <button
                     type="button"
                     (click)="delete(bonCommande); $event.stopPropagation()"
@@ -164,10 +164,10 @@
     <!-- VUE GRILLE (cartes) -->
     <!-- ==================================================== -->
     <div class="bc-grid" id="entities-grid" *ngIf="bonCommandes && bonCommandes.length > 0 && viewMode === 'grid'">
-      <div class="bc-card-item" *ngFor="let bonCommande of bonCommandes; trackBy: trackId" (click)="onRowDoubleClick(bonCommande)">
+      <div class="bc-card-item" *ngFor="let bonCommande of bonCommandes; trackBy: trackId" (dblclick)="onRowDoubleClick(bonCommande)">
         <div class="bc-card-item-header">
           <span class="bc-card-ref">{{ bonCommande.identifiantUnique || '#' + bonCommande.id }}</span>
-          <div class="bc-actions" *ngIf="bonCommande.canWrite">
+          <div class="bc-actions" *ngIf="bonCommande.canWrite" (dblclick)="$event.stopPropagation()">
             <button
               type="button"
               (click)="delete(bonCommande); $event.stopPropagation()"
