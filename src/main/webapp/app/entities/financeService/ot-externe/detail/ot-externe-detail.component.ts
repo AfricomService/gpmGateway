@@ -1,5 +1,6 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { forkJoin } from 'rxjs';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { saveAs } from 'file-saver';
@@ -42,6 +43,9 @@ type AccordionPanel = 'global' | 'mode' | 'modele' | 'client' | 'piecesJointes';
   styleUrls: ['../update/ot-externe-update.component.scss'],
 })
 export class OtExterneDetailComponent implements OnInit, OnDestroy {
+  @ViewChild('clientDetailsModal') clientDetailsModal!: TemplateRef<any>;
+  @ViewChild('clientCommandeDetailsModal') clientCommandeDetailsModal!: TemplateRef<any>;
+
   otExterne: IOtExterne | null = null;
   statutOtExterneValues = Object.keys(StatutOtExterne);
 
@@ -137,7 +141,8 @@ export class OtExterneDetailComponent implements OnInit, OnDestroy {
     protected articleService: ArticleService,
     protected stepperService: StatusStepperService,
     protected workOrderPhaseOtService: WorkOrderPhaseOtService,
-    protected accountService: AccountService
+    protected accountService: AccountService,
+    protected modalService: NgbModal
   ) {}
 
   get canWrite(): boolean {
@@ -177,6 +182,20 @@ export class OtExterneDetailComponent implements OnInit, OnDestroy {
 
   isPanelOpen(panel: AccordionPanel): boolean {
     return this.openPanels.has(panel);
+  }
+
+  openClientDetailsModal(): void {
+    if (!this.selectedClientInfo) {
+      return;
+    }
+    this.modalService.open(this.clientDetailsModal, { size: 'lg', centered: true });
+  }
+
+  openClientCommandeDetailsModal(): void {
+    if (!this.selectedClientCommandeInfo) {
+      return;
+    }
+    this.modalService.open(this.clientCommandeDetailsModal, { size: 'lg', centered: true });
   }
 
   previousState(): void {

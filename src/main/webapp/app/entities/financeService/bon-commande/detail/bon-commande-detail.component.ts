@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
@@ -44,6 +45,9 @@ interface ArticleDisplay {
   styleUrls: ['./bon-commande-detail.component.scss'],
 })
 export class BonCommandeDetailComponent implements OnInit, OnDestroy {
+  @ViewChild('clientDetailsModal') clientDetailsModal!: TemplateRef<any>;
+  @ViewChild('clientCommandeDetailsModal') clientCommandeDetailsModal!: TemplateRef<any>;
+
   bonCommande: IBonCommande | null = null;
 
   readonly statutSteps: StatusStep[] = BON_COMMANDE_STEPS;
@@ -110,8 +114,17 @@ export class BonCommandeDetailComponent implements OnInit, OnDestroy {
     protected articleService: ArticleService,
     protected pieceJointeService: PieceJointeService,
     protected accountService: AccountService,
-    protected stepperService: StatusStepperService
+    protected stepperService: StatusStepperService,
+    protected modalService: NgbModal
   ) {}
+
+  openClientDetailsModal(): void {
+    this.modalService.open(this.clientDetailsModal, { size: 'lg', centered: true });
+  }
+
+  openClientCommandeDetailsModal(): void {
+    this.modalService.open(this.clientCommandeDetailsModal, { size: 'lg', centered: true });
+  }
 
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ bonCommande }) => {
