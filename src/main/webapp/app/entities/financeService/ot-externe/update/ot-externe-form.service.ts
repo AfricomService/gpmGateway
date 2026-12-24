@@ -86,7 +86,9 @@ export class OtExterneFormService {
       responsableId: new FormControl(otExterneRawValue.responsableId, {
         validators: [Validators.required],
       }),
-      bonCommandeId: new FormControl(otExterneRawValue.bonCommandeId),
+      bonCommandeId: new FormControl(otExterneRawValue.bonCommandeId, {
+        validators: [Validators.required],
+      }),
       modeleOtId: new FormControl(otExterneRawValue.modeleOtId),
       createdAt: new FormControl(otExterneRawValue.createdAt),
       updatedAt: new FormControl(otExterneRawValue.updatedAt),

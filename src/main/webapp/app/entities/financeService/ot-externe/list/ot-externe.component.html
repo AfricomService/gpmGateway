@@ -212,6 +212,7 @@
             *ngFor="let otExterne of filteredOtExternes; trackBy: trackId"
             data-cy="entityTable"
             class="ot-row-clickable"
+            title="Double-cliquer pour consulter"
             (dblclick)="onRowDoubleClick(otExterne)"
           >
             <td class="cell-reference" data-label="Référence">

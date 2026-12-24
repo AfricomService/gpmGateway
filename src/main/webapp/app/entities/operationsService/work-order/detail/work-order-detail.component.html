@@ -10,7 +10,7 @@
       <div class="cu-toolbar cu-toolbar-end">
         <span class="cu-badge-id" *ngIf="badgeLabel">{{ badgeLabel }}</span>
 
-        <button *ngIf="canWrite" type="button" class="btn-cu-edit" title="Modifier" [routerLink]="['/work-order', workOrder.id, 'edit']">
+        <button *ngIf="canEdit" type="button" class="btn-cu-edit" title="Modifier" [routerLink]="['/work-order', workOrder.id, 'edit']">
           <fa-icon icon="pencil-alt"></fa-icon>
         </button>
       </div>
@@ -507,10 +507,6 @@
       <div class="cu-bottom-actions">
         <button type="button" class="btn-cu-cancel" (click)="previousState()">
           <fa-icon icon="arrow-left"></fa-icon>&nbsp;<span jhiTranslate="entity.action.back">Retour</span>
-        </button>
-
-        <button *ngIf="canWrite" type="button" [routerLink]="['/work-order', workOrder.id, 'edit']" class="btn btn-primary">
-          <fa-icon icon="pencil-alt"></fa-icon>&nbsp;<span jhiTranslate="entity.action.edit">Editer</span>
         </button>
       </div>
     </div>

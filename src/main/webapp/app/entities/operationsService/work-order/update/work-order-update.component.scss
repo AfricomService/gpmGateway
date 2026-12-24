@@ -120,6 +120,24 @@
   }
 }
 
+.btn-cu-edit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: var(--cp-accent);
+  color: #ffffff;
+  font-size: 0.85rem;
+
+  &:hover {
+    background: var(--cp-accent-hover);
+  }
+}
+
 .btn-cu-cancel {
   display: flex;
   align-items: center;
