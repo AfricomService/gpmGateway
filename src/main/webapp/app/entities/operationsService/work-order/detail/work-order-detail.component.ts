@@ -65,6 +65,7 @@ interface WorkOrderArticleView {
 export class WorkOrderDetailComponent implements OnInit, OnDestroy {
   @ViewChild('clientDetailsModal') clientDetailsModal!: TemplateRef<any>;
   @ViewChild('clientCommandeDetailsModal') clientCommandeDetailsModal!: TemplateRef<any>;
+  @ViewChild('equipesDetailsModal') equipesDetailsModal!: TemplateRef<any>;
 
   workOrder: IWorkOrder | null = null;
 
@@ -336,6 +337,14 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
       return;
     }
     this.modalService.open(this.clientCommandeDetailsModal, { size: 'lg', centered: true });
+  }
+
+  openEquipesDetailsModal(): void {
+    this.modalService.open(this.equipesDetailsModal, {
+      size: 'xl',
+      centered: true,
+      windowClass: 'equipes-details-modal-window equipes-details-readonly',
+    });
   }
 
   previousState(): void {
