@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpResponse } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
+import { Observable, of } from 'rxjs';
+import { map, shareReplay } from 'rxjs/operators';
 import dayjs from 'dayjs/esm';
 
 import { isPresent } from 'app/core/util/operators';
@@ -31,10 +31,16 @@ export type EntityArrayResponseType = HttpResponse<IClient[]>;
 @Injectable({ providedIn: 'root' })
 export class ClientService {
   protected resourceUrl = this.applicationConfigService.getEndpointFor('api/clients', 'projectservice');
+  private cachedAll$?: Observable<EntityArrayResponseType>;
 
   constructor(protected http: HttpClient, protected applicationConfigService: ApplicationConfigService) {}
 
+  invalidateCache(): void {
+    this.cachedAll$ = undefined;
+  }
+
   create(client: NewClient): Observable<EntityResponseType> {
+    this.invalidateCache();
     const copy = this.convertDateFromClient(client);
     return this.http
       .post<RestClient>(this.resourceUrl, copy, { observe: 'response' })
@@ -42,6 +48,7 @@ export class ClientService {
   }
 
   identifierEtEnregistrer(client: NewClient): Observable<EntityResponseType> {
+    this.invalidateCache();
     const copy = this.convertDateFromClient(client);
     return this.http
       .post<RestClient>(`${this.resourceUrl}/identifier-et-enregistrer`, copy, { observe: 'response' })
@@ -49,6 +56,7 @@ export class ClientService {
   }
 
   update(client: IClient): Observable<EntityResponseType> {
+    this.invalidateCache();
     const copy = this.convertDateFromClient(client);
     return this.http
       .put<RestClient>(`${this.resourceUrl}/${this.getClientIdentifier(client)}`, copy, { observe: 'response' })
@@ -56,6 +64,7 @@ export class ClientService {
   }
 
   partialUpdate(client: PartialUpdateClient): Observable<EntityResponseType> {
+    this.invalidateCache();
     const copy = this.convertDateFromClient(client);
     return this.http
       .patch<RestClient>(`${this.resourceUrl}/${this.getClientIdentifier(client)}`, copy, { observe: 'response' })
@@ -68,6 +77,25 @@ export class ClientService {
       .pipe(map(res => this.convertResponseFromServer(res)));
   }
 
+  findByIds(ids: number[]): Observable<EntityArrayResponseType> {
+    const uniqueIds = Array.from(new Set(ids.filter(id => id !== null && id !== undefined)));
+    if (uniqueIds.length === 0) {
+      return of(new HttpResponse<IClient[]>({ body: [] }));
+    }
+    let params = new HttpParams();
+    uniqueIds.forEach(id => (params = params.append('ids', id.toString())));
+    return this.http
+      .get<RestClient[]>(`${this.resourceUrl}/by-ids`, { params, observe: 'response' })
+      .pipe(map(res => this.convertResponseArrayFromServer(res)));
+  }
+
+  queryAllCached(): Observable<EntityArrayResponseType> {
+    if (!this.cachedAll$) {
+      this.cachedAll$ = this.query({ size: 1000 }).pipe(shareReplay(1));
+    }
+    return this.cachedAll$;
+  }
+
   query(req?: any): Observable<EntityArrayResponseType> {
     const options = createRequestOption(req);
     return this.http
@@ -76,22 +104,26 @@ export class ClientService {
   }
 
   delete(id: number): Observable<HttpResponse<{}>> {
+    this.invalidateCache();
     return this.http.delete(`${this.resourceUrl}/${id}`, { observe: 'response' });
   }
 
   softDelete(id: number): Observable<EntityResponseType> {
+    this.invalidateCache();
     return this.http
       .patch<RestClient>(`${this.resourceUrl}/${id}/soft-delete`, {}, { observe: 'response' })
       .pipe(map(res => this.convertResponseFromServer(res)));
   }
 
   activer(id: number): Observable<EntityResponseType> {
+    this.invalidateCache();
     return this.http
       .patch<RestClient>(`${this.resourceUrl}/${id}/activer`, {}, { observe: 'response' })
       .pipe(map(res => this.convertResponseFromServer(res)));
   }
 
   desactiver(id: number): Observable<EntityResponseType> {
+    this.invalidateCache();
     return this.http
       .patch<RestClient>(`${this.resourceUrl}/${id}/desactiver`, {}, { observe: 'response' })
       .pipe(map(res => this.convertResponseFromServer(res)));

@@ -140,9 +140,9 @@ export class WorkOrderComponent implements OnInit, OnDestroy {
     this.search$.complete();
   }
   protected loadClients(): void {
-    this.clientService.query({ size: 1000, sort: ['raisonSociale,asc'] }).subscribe({
+    this.clientService.queryAllCached().subscribe({
       next: res => {
-        this.clients = res.body ?? [];
+        this.clients = [...(res.body ?? [])].sort((a, b) => (a.raisonSociale ?? '').localeCompare(b.raisonSociale ?? ''));
         this.filteredClients = this.clients;
       },
     });
@@ -409,11 +409,11 @@ export class WorkOrderComponent implements OnInit, OnDestroy {
     }
 
     if (vehiculeIds.length > 0) {
-      forkJoin(vehiculeIds.map(id => this.vehiculeService.find(id))).subscribe({
-        next: responses => {
-          responses.forEach(res => {
-            if (res.body?.id !== undefined && res.body?.id !== null) {
-              this.vehiculesCache.set(res.body.id, res.body);
+      this.vehiculeService.findByIds(vehiculeIds).subscribe({
+        next: res => {
+          (res.body ?? []).forEach(vehicule => {
+            if (vehicule.id !== undefined && vehicule.id !== null) {
+              this.vehiculesCache.set(vehicule.id, vehicule);
             }
           });
         },

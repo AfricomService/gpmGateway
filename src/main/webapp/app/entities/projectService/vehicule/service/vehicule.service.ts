@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpResponse } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
+import { Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import dayjs from 'dayjs/esm';
 
@@ -58,6 +58,18 @@ export class VehiculeService {
     return this.http
       .get<RestVehicule>(`${this.resourceUrl}/${id}`, { observe: 'response' })
       .pipe(map(res => this.convertResponseFromServer(res)));
+  }
+
+  findByIds(ids: number[]): Observable<EntityArrayResponseType> {
+    const uniqueIds = Array.from(new Set(ids.filter(id => id !== null && id !== undefined)));
+    if (uniqueIds.length === 0) {
+      return of(new HttpResponse<IVehicule[]>({ body: [] }));
+    }
+    let params = new HttpParams();
+    uniqueIds.forEach(id => (params = params.append('ids', id.toString())));
+    return this.http
+      .get<RestVehicule[]>(`${this.resourceUrl}/by-ids`, { params, observe: 'response' })
+      .pipe(map(res => this.convertResponseArrayFromServer(res)));
   }
 
   query(req?: any): Observable<EntityArrayResponseType> {

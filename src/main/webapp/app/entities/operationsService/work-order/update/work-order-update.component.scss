@@ -1429,39 +1429,57 @@ textarea.cu-input {
     grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) 130px;
   }
 }
-// ===== Onglets Demandes espèce / Dépenses diverses =====
-.cu-tabs {
+// ===== Colonnes Demandes espèce / Dépenses diverses =====
+.cu-deux-colonnes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.cu-colonne {
+  min-width: 0;
+
+  &:last-child {
+    padding-left: 1.5rem;
+    border-left: 2px solid #d5d9e2;
+  }
+
+  .rm-status-chip {
+    white-space: nowrap;
+  }
+}
+
+.cu-colonne-header {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-bottom: 0.75rem;
+  gap: 0.5rem;
+  min-height: 34px;
+  margin-bottom: 0.6rem;
+  padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--cp-border);
 }
 
-.cu-tab {
-  display: inline-flex;
+.cu-colonne-title {
+  display: flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.45rem 0.9rem;
-  border: none;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--cp-text-muted);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 0.85rem;
+  color: var(--cp-accent);
+}
 
-  &:hover:not(:disabled) {
-    color: var(--cp-accent);
+@media (max-width: 992px) {
+  .cu-deux-colonnes {
+    grid-template-columns: 1fr;
   }
 
-  &.active {
-    color: var(--cp-accent);
-    border-bottom-color: var(--cp-accent);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+  .cu-colonne:last-child {
+    padding-left: 0;
+    padding-top: 1rem;
+    border-left: none;
+    border-top: 2px solid #d5d9e2;
   }
 }
 // ===== Modales Demande espèce & Dépense diverse =====

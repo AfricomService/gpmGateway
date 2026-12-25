@@ -108,6 +108,17 @@ export class BonCommandeService {
     return this.http.get<IContactSociete>(`${this.contactSocieteResourceUrl}/${id}`, { observe: 'response' });
   }
 
+  /** Batch fetch contacts par IDs en une seule requête HTTP. */
+  findContactsByIds(ids: number[]): Observable<HttpResponse<IContactSociete[]>> {
+    const uniqueIds = Array.from(new Set(ids.filter(id => id !== null && id !== undefined)));
+    if (uniqueIds.length === 0) {
+      return of(new HttpResponse<IContactSociete[]>({ body: [] }));
+    }
+    let params = new HttpParams();
+    uniqueIds.forEach(id => (params = params.append('ids', id.toString())));
+    return this.http.get<IContactSociete[]>(`${this.contactSocieteResourceUrl}/by-ids`, { params, observe: 'response' });
+  }
+
   /**
    * Récupère les contacts ayant un rôle donné (ex: MANAGER), pour peupler la liste des responsables.
    * @param roleCode le code du rôle (ex: MANAGER).
@@ -134,38 +145,30 @@ export class BonCommandeService {
   }
 
   /**
-   * Contacts ayant un rôle donné, pour PLUSIEURS sociétés : une requête par société,
-   * résultats fusionnés et dédoublonnés (un contact présent dans deux sociétés n'apparaît qu'une fois).
-   * Une société en erreur ne vide pas toute la liste.
+   * Contacts ayant un ou plusieurs rôles donnés, pour PLUSIEURS sociétés, en une seule requête HTTP.
    */
-  findResponsablesByRoleForSocietes(roleCode: string, societeIds: number[]): Observable<IContactSociete[]> {
-    const ids = Array.from(new Set(societeIds.filter(id => id !== null && id !== undefined)));
+  findResponsablesByRolesForSocietes(roleCodes: string[], societeIds: number[]): Observable<IContactSociete[]> {
+    const uniqueRoles = Array.from(new Set(roleCodes.filter(r => r && r.trim().length > 0)));
+    const uniqueSocietes = Array.from(new Set(societeIds.filter(id => id !== null && id !== undefined)));
 
-    if (ids.length === 0) {
+    if (uniqueRoles.length === 0 || uniqueSocietes.length === 0) {
       return of([]);
     }
 
-    return forkJoin(
-      ids.map(id =>
-        this.findResponsablesByRole(roleCode, id).pipe(
-          map(res => res.body ?? []),
-          catchError(() => of([] as IContactSociete[]))
-        )
-      )
-    ).pipe(
-      map(lists => {
-        const merged = new Map<number | string, IContactSociete>();
-        lists.forEach(list =>
-          list.forEach(contact => {
-            const key = contact.id ?? `${contact.matricule ?? ''}|${contact.email ?? ''}`;
-            if (!merged.has(key)) {
-              merged.set(key, contact);
-            }
-          })
-        );
-        return Array.from(merged.values());
-      })
-    );
+    let params = new HttpParams();
+    uniqueRoles.forEach(r => (params = params.append('roleCodes', r)));
+    uniqueSocietes.forEach(id => (params = params.append('societeIds', id.toString())));
+
+    return this.http
+      .get<IContactSociete[]>(`${this.contactSocieteResourceUrl}/by-roles-and-societes`, { params })
+      .pipe(catchError(() => of([] as IContactSociete[])));
+  }
+
+  /**
+   * Contacts ayant un rôle donné, pour PLUSIEURS sociétés, en une seule requête HTTP.
+   */
+  findResponsablesByRoleForSocietes(roleCode: string, societeIds: number[]): Observable<IContactSociete[]> {
+    return this.findResponsablesByRolesForSocietes([roleCode], societeIds);
   }
 
   /**
