@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { map, shareReplay } from 'rxjs/operators';
 import dayjs from 'dayjs/esm';
 
 import { isPresent } from 'app/core/util/operators';
@@ -50,6 +50,7 @@ export class SocieteService {
   protected resourceUrl = this.applicationConfigService.getEndpointFor('api/societes', 'projectservice');
   protected resourceUrlContactSoc = this.applicationConfigService.getEndpointFor('api/contact-societes', 'projectservice');
   protected resourceUrlOrga = this.applicationConfigService.getEndpointFor('api', 'orgacare');
+  private societeByIdCache = new Map<number, Observable<EntityResponseType>>();
 
   constructor(protected http: HttpClient, protected applicationConfigService: ApplicationConfigService) {}
 
@@ -101,6 +102,7 @@ export class SocieteService {
   }
 
   update(societe: ISociete): Observable<EntityResponseType> {
+    this.societeByIdCache.delete(societe.id);
     const copy = this.convertDateFromClient(societe);
     return this.http
       .put<RestSociete>(`${this.resourceUrl}/${this.getSocieteIdentifier(societe)}`, copy, { observe: 'response' })
@@ -108,6 +110,7 @@ export class SocieteService {
   }
 
   partialUpdate(societe: PartialUpdateSociete): Observable<EntityResponseType> {
+    this.societeByIdCache.delete(societe.id);
     const copy = this.convertDateFromClient(societe);
     return this.http
       .patch<RestSociete>(`${this.resourceUrl}/${this.getSocieteIdentifier(societe)}`, copy, { observe: 'response' })
@@ -118,6 +121,15 @@ export class SocieteService {
     return this.http
       .get<RestSociete>(`${this.resourceUrl}/${id}`, { observe: 'response' })
       .pipe(map(res => this.convertResponseFromServer(res)));
+  }
+
+  findCached(id: number): Observable<EntityResponseType> {
+    let cached$ = this.societeByIdCache.get(id);
+    if (!cached$) {
+      cached$ = this.find(id).pipe(shareReplay(1));
+      this.societeByIdCache.set(id, cached$);
+    }
+    return cached$;
   }
 
   /** Retrouve une société par sa raison sociale (insensible à la casse et aux espaces autour). */
@@ -143,6 +155,7 @@ export class SocieteService {
   }
 
   delete(id: number): Observable<HttpResponse<{}>> {
+    this.societeByIdCache.delete(id);
     return this.http.delete(`${this.resourceUrl}/${id}`, { observe: 'response' });
   }
 

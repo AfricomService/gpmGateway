@@ -73,6 +73,7 @@
                     [disabled]="!canWrite"
                     [loading]="loadingAffaires"
                     [typeahead]="affaireSearch$"
+                    (open)="onAffaireSelectOpen()"
                     (scrollToEnd)="onAffaireScrollToEnd()"
                     placeholder="Rechercher un projet..."
                     notFoundText="Aucune affaire trouvée"

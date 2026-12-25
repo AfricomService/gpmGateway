@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { shareReplay } from 'rxjs/operators';
 
 import { isPresent } from 'app/core/util/operators';
 import { ApplicationConfigService } from 'app/core/config/application-config.service';
@@ -15,14 +16,21 @@ export type EntityArrayResponseType = HttpResponse<IMotifDemandeEspece[]>;
 @Injectable({ providedIn: 'root' })
 export class MotifDemandeEspeceService {
   protected resourceUrl = this.applicationConfigService.getEndpointFor('api/motif-demande-especes', 'operationsservice');
+  private cachedAll$?: Observable<HttpResponse<IMotifDemandeEspece[]>>;
 
   constructor(protected http: HttpClient, protected applicationConfigService: ApplicationConfigService) {}
 
+  invalidateCache(): void {
+    this.cachedAll$ = undefined;
+  }
+
   create(motifDemandeEspece: NewMotifDemandeEspece): Observable<EntityResponseType> {
+    this.invalidateCache();
     return this.http.post<IMotifDemandeEspece>(this.resourceUrl, motifDemandeEspece, { observe: 'response' });
   }
 
   update(motifDemandeEspece: IMotifDemandeEspece): Observable<EntityResponseType> {
+    this.invalidateCache();
     return this.http.put<IMotifDemandeEspece>(
       `${this.resourceUrl}/${this.getMotifDemandeEspeceIdentifier(motifDemandeEspece)}`,
       motifDemandeEspece,
@@ -31,6 +39,7 @@ export class MotifDemandeEspeceService {
   }
 
   partialUpdate(motifDemandeEspece: PartialUpdateMotifDemandeEspece): Observable<EntityResponseType> {
+    this.invalidateCache();
     return this.http.patch<IMotifDemandeEspece>(
       `${this.resourceUrl}/${this.getMotifDemandeEspeceIdentifier(motifDemandeEspece)}`,
       motifDemandeEspece,
@@ -40,6 +49,13 @@ export class MotifDemandeEspeceService {
 
   find(id: number): Observable<EntityResponseType> {
     return this.http.get<IMotifDemandeEspece>(`${this.resourceUrl}/${id}`, { observe: 'response' });
+  }
+
+  findAllCached(): Observable<HttpResponse<IMotifDemandeEspece[]>> {
+    if (!this.cachedAll$) {
+      this.cachedAll$ = this.findAll().pipe(shareReplay(1));
+    }
+    return this.cachedAll$;
   }
 
   findAll(): Observable<HttpResponse<IMotifDemandeEspece[]>> {
@@ -52,6 +68,7 @@ export class MotifDemandeEspeceService {
   }
 
   delete(id: number): Observable<HttpResponse<{}>> {
+    this.invalidateCache();
     return this.http.delete(`${this.resourceUrl}/${id}`, { observe: 'response' });
   }
 

@@ -9,8 +9,17 @@ import { ApplicationConfigService } from 'app/core/config/application-config.ser
 import { createRequestOption } from 'app/core/request/request-util';
 import { IWorkOrder, NewWorkOrder } from '../work-order.model';
 import { StatutWO } from 'app/entities/enumerations/statut-wo.model';
-import { IMissionLine } from 'app/entities/operationsService/mission/mission.model';
+import { IMission, IMissionLine } from 'app/entities/operationsService/mission/mission.model';
 import { ITechnicienConflict } from './work-order-techniciens.service';
+import { IWorkOrderPhaseOt } from '../work-order-phase-ot.model';
+import { IWorkOrderTechniciens } from '../work-order-techniciens.model';
+import { IWorkOrderVehicule } from '../work-order-vehicule.model';
+import { IWorkOrderRessource } from './work-order-ressource.service';
+import { IWoArticles } from '../wo-articles.model';
+import { IParametrageDeplacement } from 'app/entities/operationsService/parametrage-deplacement/parametrage-deplacement.model';
+import { IParametreWO } from 'app/entities/operationsService/parametre-wo/parametre-wo.model';
+import { IDemandeEspece } from 'app/entities/operationsService/demande-espece/demande-espece.model';
+import { IDepenseDiverse } from 'app/entities/operationsService/depense-diverse/depense-diverse.model';
 
 export type PartialUpdateWorkOrder = Partial<IWorkOrder> & Pick<IWorkOrder, 'id'>;
 
@@ -35,13 +44,58 @@ export type PartialUpdateRestWorkOrder = RestOf<PartialUpdateWorkOrder>;
 export type EntityResponseType = HttpResponse<IWorkOrder>;
 export type EntityArrayResponseType = HttpResponse<IWorkOrder[]>;
 
+type RestWoArticles = Omit<IWoArticles, 'dateRealisation'> & { dateRealisation?: string | null };
+type RestParametrageDeplacement = Omit<IParametrageDeplacement, 'date'> & { date?: string | null };
+
+interface RestWorkOrderBundle {
+  workOrder: RestWorkOrder;
+  phaseOts: IWorkOrderPhaseOt[];
+  techniciens: IWorkOrderTechniciens[];
+  vehicules: IWorkOrderVehicule[];
+  ressources: IWorkOrderRessource[];
+  woArticles: RestWoArticles[];
+  missions: IMission[];
+  parametrages: RestParametrageDeplacement[];
+  parametresWO: IParametreWO[];
+  demandesEspece: IDemandeEspece[];
+  depensesDiverses: IDepenseDiverse[];
+}
+
+export interface IWorkOrderBundle {
+  workOrder: IWorkOrder;
+  phaseOts: IWorkOrderPhaseOt[];
+  techniciens: IWorkOrderTechniciens[];
+  vehicules: IWorkOrderVehicule[];
+  ressources: IWorkOrderRessource[];
+  woArticles: IWoArticles[];
+  missions: IMission[];
+  parametrages: IParametrageDeplacement[];
+  parametresWO: IParametreWO[];
+  demandesEspece: IDemandeEspece[];
+  depensesDiverses: IDepenseDiverse[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class WorkOrderService {
   protected resourceUrl = this.applicationConfigService.getEndpointFor('api/work-orders', 'operationsservice');
 
   protected numsequentielleResourceUrl = this.applicationConfigService.getEndpointFor('api/numsequentielles', 'projectservice');
+  private prefetchedBundle: IWorkOrderBundle | null = null;
 
   constructor(protected http: HttpClient, protected applicationConfigService: ApplicationConfigService) {}
+
+  setPrefetchedBundle(bundle: IWorkOrderBundle | null): void {
+    this.prefetchedBundle = bundle;
+  }
+
+  consumePrefetchedBundle(workOrderId: number): IWorkOrderBundle | null {
+    if (this.prefetchedBundle?.workOrder?.id === workOrderId) {
+      const bundle = this.prefetchedBundle;
+      this.prefetchedBundle = null;
+      return bundle;
+    }
+    return null;
+  }
 
   create(workOrder: NewWorkOrder): Observable<EntityResponseType> {
     const copy = this.convertDateFromClient(workOrder);
@@ -68,6 +122,30 @@ export class WorkOrderService {
     return this.http
       .get<RestWorkOrder>(`${this.resourceUrl}/${id}`, { observe: 'response' })
       .pipe(map(res => this.convertResponseFromServer(res)));
+  }
+
+  /** Charge en une requête le WorkOrder et toutes ses données locales operationsService. */
+  findBundle(id: number): Observable<HttpResponse<IWorkOrderBundle>> {
+    return this.http.get<RestWorkOrderBundle>(`${this.resourceUrl}/${id}/bundle`, { observe: 'response' }).pipe(
+      map(res =>
+        res.clone({
+          body: res.body
+            ? {
+                ...res.body,
+                workOrder: this.convertDateFromServer(res.body.workOrder),
+                woArticles: (res.body.woArticles ?? []).map(item => ({
+                  ...item,
+                  dateRealisation: item.dateRealisation ? dayjs(item.dateRealisation) : undefined,
+                })),
+                parametrages: (res.body.parametrages ?? []).map(item => ({
+                  ...item,
+                  date: item.date ? dayjs(item.date) : undefined,
+                })),
+              }
+            : null,
+        })
+      )
+    );
   }
 
   /** Le responsable est-il déjà responsable mission d'un autre WO dont la période prévue chevauche ? */
