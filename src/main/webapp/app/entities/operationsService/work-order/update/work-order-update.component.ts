@@ -107,6 +107,7 @@ interface PendingDemandeEspece {
   montant: number;
   motif: IMotifDemandeEspece;
   beneficiaire: IContactSociete;
+  commentaire: string | null;
 }
 
 interface StatutTransition {
@@ -688,6 +689,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   demandeEspeceError = '';
   demandeModalRef?: NgbModalRef;
   demandeMontant: number | null = null;
+  demandeCommentaire = '';
   selectedMotifDemande: IMotifDemandeEspece | null = null;
   motifsDemande: IMotifDemandeEspece[] = [];
   loadingMotifsDemande = false;
@@ -3315,6 +3317,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
             motif: { id: p.motif.id, nom: p.motif.nom },
             beneficiaireId: p.beneficiaire.id,
             workOrderId,
+            commentaire: p.commentaire,
           })
           .pipe(
             catchError(() => {
@@ -3676,6 +3679,10 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   // ================================
   // Demande espèce
   // ================================
+  get canValiderDemandeFinanciere(): boolean {
+    return this.accountService.hasAnyAuthority([Authority.CAN_VALIDER_DEMANDE_FINANCIERE]);
+  }
+
   get canCreateDemandeEspece(): boolean {
     return (
       this.canWrite &&
@@ -3821,6 +3828,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   openDemandeEspeceModal(): void {
     this.ensureMotifsDemandeLoaded();
     this.demandeMontant = null;
+    this.demandeCommentaire = '';
     this.selectedMotifDemande = null;
     this.demandeEspeceError = '';
 
@@ -3860,6 +3868,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
       motif: { id: this.selectedMotifDemande!.id, nom: this.selectedMotifDemande!.nom },
       beneficiaireId: this.selectedBeneficiaireDemande!.id,
       workOrderId,
+      commentaire: this.demandeCommentaire.trim() || null,
     };
 
     this.demandeEspeceService
@@ -3896,6 +3905,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
         montant: this.demandeMontant as number,
         motif: this.selectedMotifDemande!,
         beneficiaire: this.selectedBeneficiaireDemande!,
+        commentaire: this.demandeCommentaire.trim() || null,
       },
       ...this.pendingDemandesEspece,
     ];
@@ -3974,6 +3984,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   depenseDiverseError = '';
   depenseDiverseModalRef?: NgbModalRef;
   depenseMontant: number | null = null;
+  depenseCommentaire = '';
   motifsDepense: IMotifDemandeEspece[] = [];
   selectedMotifDepense: IMotifDemandeEspece | null = null;
   selectedBeneficiaireDepense: IContactSociete | null = null;
@@ -4050,6 +4061,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
   openDepenseDiverseModal(): void {
     this.ensureMotifsDemandeLoaded();
     this.depenseMontant = null;
+    this.depenseCommentaire = '';
     this.selectedMotifDepense = null;
     this.selectedBeneficiaireDepense = null;
     this.depenseDiverseError = '';
@@ -4081,6 +4093,7 @@ export class WorkOrderUpdateComponent implements OnInit, OnDestroy {
         motif: { id: this.selectedMotifDepense!.id, nom: this.selectedMotifDepense!.nom },
         beneficiaireId: this.selectedBeneficiaireDepense!.id,
         workOrderId,
+        commentaire: this.depenseCommentaire.trim() || null,
       })
       .pipe(finalize(() => (this.savingDepenseDiverse = false)))
       .subscribe({

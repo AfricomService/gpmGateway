@@ -6,6 +6,8 @@ export interface IDepenseDiverse {
   workOrderId?: number | null;
   statut?: string | null;
   date?: string | null;
+  dateValidation?: string | null;
+  commentaire?: string | null;
 }
 
 export type NewDepenseDiverse = Omit<IDepenseDiverse, 'id'> & { id: null };
