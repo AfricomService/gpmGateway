@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { shareReplay } from 'rxjs/operators';
 
 import { isPresent } from 'app/core/util/operators';
 import { ApplicationConfigService } from 'app/core/config/application-config.service';
@@ -15,20 +16,28 @@ export type EntityArrayResponseType = HttpResponse<IParametreWO[]>;
 @Injectable({ providedIn: 'root' })
 export class ParametreWOService {
   protected resourceUrl = this.applicationConfigService.getEndpointFor('api/parametre-wos', 'operationsservice');
+  private cachedAll$?: Observable<EntityArrayResponseType>;
 
   constructor(protected http: HttpClient, protected applicationConfigService: ApplicationConfigService) {}
 
+  invalidateCache(): void {
+    this.cachedAll$ = undefined;
+  }
+
   create(parametreWO: NewParametreWO): Observable<EntityResponseType> {
+    this.invalidateCache();
     return this.http.post<IParametreWO>(this.resourceUrl, parametreWO, { observe: 'response' });
   }
 
   update(parametreWO: IParametreWO): Observable<EntityResponseType> {
+    this.invalidateCache();
     return this.http.put<IParametreWO>(`${this.resourceUrl}/${this.getParametreWOIdentifier(parametreWO)}`, parametreWO, {
       observe: 'response',
     });
   }
 
   partialUpdate(parametreWO: PartialUpdateParametreWO): Observable<EntityResponseType> {
+    this.invalidateCache();
     return this.http.patch<IParametreWO>(`${this.resourceUrl}/${this.getParametreWOIdentifier(parametreWO)}`, parametreWO, {
       observe: 'response',
     });
@@ -38,12 +47,20 @@ export class ParametreWOService {
     return this.http.get<IParametreWO>(`${this.resourceUrl}/${id}`, { observe: 'response' });
   }
 
+  queryAllCached(): Observable<EntityArrayResponseType> {
+    if (!this.cachedAll$) {
+      this.cachedAll$ = this.query().pipe(shareReplay(1));
+    }
+    return this.cachedAll$;
+  }
+
   query(req?: any): Observable<EntityArrayResponseType> {
     const options = createRequestOption(req);
     return this.http.get<IParametreWO[]>(this.resourceUrl, { params: options, observe: 'response' });
   }
 
   delete(id: number): Observable<HttpResponse<{}>> {
+    this.invalidateCache();
     return this.http.delete(`${this.resourceUrl}/${id}`, { observe: 'response' });
   }
 

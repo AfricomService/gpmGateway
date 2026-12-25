@@ -14,14 +14,15 @@ export class WorkOrderRoutingResolveService implements Resolve<IWorkOrder | null
   resolve(route: ActivatedRouteSnapshot): Observable<IWorkOrder | null | never> {
     const id = route.params['id'];
     if (id) {
-      return this.service.find(id).pipe(
-        mergeMap((workOrder: HttpResponse<IWorkOrder>) => {
-          if (workOrder.body) {
-            return of(workOrder.body);
-          } else {
-            this.router.navigate(['404']);
-            return EMPTY;
+      return this.service.findBundle(id).pipe(
+        mergeMap((res: HttpResponse<any>) => {
+          const bundle = res.body;
+          if (bundle?.workOrder) {
+            this.service.setPrefetchedBundle(bundle);
+            return of(bundle.workOrder);
           }
+          this.router.navigate(['404']);
+          return EMPTY;
         })
       );
     }

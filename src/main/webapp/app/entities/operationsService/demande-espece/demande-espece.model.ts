@@ -8,4 +8,6 @@ export interface IDemandeEspece {
   workOrderId?: number | null;
   statut?: string | null;
   date?: string | null;
+  dateValidation?: string | null;
+  commentaire?: string | null;
 }

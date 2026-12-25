@@ -285,7 +285,6 @@
               <div class="col-md-6 mb-3">
                 <label class="form-label" for="field_bonCommandeId">
                   <span jhiTranslate="gpmGatewayApp.financeServiceOtExterne.bonCommandeId">Bon de commande</span>
-                  <span class="text-danger">*</span>
                 </label>
 
                 <!-- ID réel du bon de commande -->
@@ -314,13 +313,6 @@
                     <fa-icon icon="search"></fa-icon>
                   </button>
                 </div>
-
-                <small
-                  class="form-text text-danger"
-                  *ngIf="isEditMode && editForm.get('bonCommandeId')?.touched && editForm.get('bonCommandeId')?.errors?.required"
-                >
-                  Ce champ est obligatoire.
-                </small>
               </div>
             </div>
           </div>

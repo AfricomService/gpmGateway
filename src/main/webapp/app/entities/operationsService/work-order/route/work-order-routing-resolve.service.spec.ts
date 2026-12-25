@@ -40,9 +40,9 @@ describe('WorkOrder routing resolve service', () => {
   });
 
   describe('resolve', () => {
-    it('should return IWorkOrder returned by find', () => {
+    it('should return IWorkOrder returned by findBundle', () => {
       // GIVEN
-      service.find = jest.fn(id => of(new HttpResponse({ body: { id } })));
+      service.findBundle = jest.fn(id => of(new HttpResponse({ body: { workOrder: { id } } as any })));
       mockActivatedRouteSnapshot.params = { id: 123 };
 
       // WHEN
@@ -51,13 +51,13 @@ describe('WorkOrder routing resolve service', () => {
       });
 
       // THEN
-      expect(service.find).toBeCalledWith(123);
+      expect(service.findBundle).toBeCalledWith(123);
       expect(resultWorkOrder).toEqual({ id: 123 });
     });
 
     it('should return null if id is not provided', () => {
       // GIVEN
-      service.find = jest.fn();
+      service.findBundle = jest.fn();
       mockActivatedRouteSnapshot.params = {};
 
       // WHEN
@@ -66,13 +66,13 @@ describe('WorkOrder routing resolve service', () => {
       });
 
       // THEN
-      expect(service.find).not.toBeCalled();
+      expect(service.findBundle).not.toBeCalled();
       expect(resultWorkOrder).toEqual(null);
     });
 
     it('should route to 404 page if data not found in server', () => {
       // GIVEN
-      jest.spyOn(service, 'find').mockReturnValue(of(new HttpResponse<IWorkOrder>({ body: null })));
+      jest.spyOn(service, 'findBundle').mockReturnValue(of(new HttpResponse<any>({ body: null })));
       mockActivatedRouteSnapshot.params = { id: 123 };
 
       // WHEN
@@ -81,7 +81,7 @@ describe('WorkOrder routing resolve service', () => {
       });
 
       // THEN
-      expect(service.find).toBeCalledWith(123);
+      expect(service.findBundle).toBeCalledWith(123);
       expect(resultWorkOrder).toEqual(undefined);
       expect(mockRouter.navigate).toHaveBeenCalledWith(['404']);
     });

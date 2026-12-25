@@ -13,7 +13,10 @@ export class ErrorHandlerInterceptor implements HttpInterceptor {
     return next.handle(request).pipe(
       tap({
         error: (err: HttpErrorResponse) => {
-          if (!(err.status === 401 && (err.message === '' || err.url?.includes('api/account')))) {
+          // Un OT externe sans bon de commande est un cas normal : pas d'alerte
+          const otSansBonCommande = err.status === 404 && !!err.url?.includes('api/bon-commandes/by-ot-externe/');
+
+          if (!otSansBonCommande && !(err.status === 401 && (err.message === '' || err.url?.includes('api/account')))) {
             this.eventManager.broadcast(new EventWithContent('gpmGatewayApp.httpError', err));
           }
         },

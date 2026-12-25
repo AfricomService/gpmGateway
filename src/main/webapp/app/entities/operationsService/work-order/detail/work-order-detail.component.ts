@@ -31,6 +31,7 @@ import { IOtExterne } from 'app/entities/financeService/ot-externe/ot-externe.mo
 import { OtExterneService } from 'app/entities/financeService/ot-externe/service/ot-externe.service';
 import { IMission } from 'app/entities/operationsService/mission/mission.model';
 import { MissionService } from 'app/entities/operationsService/mission/service/mission.service';
+import { IParametrageDeplacement } from 'app/entities/operationsService/parametrage-deplacement/parametrage-deplacement.model';
 import { ParametrageDeplacementService } from 'app/entities/operationsService/parametrage-deplacement/service/parametrage-deplacement.service';
 import { IParametreWO } from 'app/entities/operationsService/parametre-wo/parametre-wo.model';
 import { ParametreWOService } from 'app/entities/operationsService/parametre-wo/service/parametre-wo.service';
@@ -40,6 +41,7 @@ import { AccountService } from 'app/core/auth/account.service';
 import { Authority } from 'app/config/authority.constants';
 import { IWorkOrder } from '../work-order.model';
 import { IWoArticles } from '../wo-articles.model';
+import { IWorkOrderBundle, WorkOrderService } from '../service/work-order.service';
 import { WoArticlesService } from '../service/wo-articles.service';
 import { WorkOrderPhaseOtService } from '../service/work-order-phase-ot.service';
 import { WorkOrderRessourceService } from '../service/work-order-ressource.service';
@@ -122,6 +124,7 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
     protected phaseOtService: PhaseOtService,
     protected workOrderPhaseOtService: WorkOrderPhaseOtService,
     protected bonCommandeService: BonCommandeService,
+    protected workOrderService: WorkOrderService,
     protected workOrderTechniciensService: WorkOrderTechniciensService,
     protected vehiculeService: VehiculeService,
     protected workOrderVehiculeService: WorkOrderVehiculeService,
@@ -246,8 +249,6 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.loadParametresWO();
-
     this.activatedRoute.data.subscribe(({ workOrder }) => {
       this.workOrder = workOrder ?? null;
       this.stepperService.show(this.statutSteps, this.currentStatut);
@@ -255,6 +256,8 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
       if (this.workOrder) {
         this.computeJoursPrevusDates(this.workOrder);
         this.loadRelatedDetails(this.workOrder);
+      } else {
+        this.loadParametresWO();
       }
     });
   }
@@ -370,10 +373,19 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
   }
 
   private loadRelatedDetails(workOrder: IWorkOrder): void {
+    const bundle = workOrder.id !== null && workOrder.id !== undefined ? this.workOrderService.consumePrefetchedBundle(workOrder.id) : null;
+
     if (workOrder.affaireId !== null && workOrder.affaireId !== undefined) {
       this.affaireService.findWorkOrderView(workOrder.affaireId).subscribe({
         next: res => {
           this.selectedAffaire = res.body ?? null;
+          if (
+            workOrder.societeExecutrice &&
+            Number(workOrder.societeExecutrice) === this.selectedAffaire?.societeId &&
+            this.selectedAffaire?.societeRaisonSociale
+          ) {
+            this.societeExecutriceLabel = this.selectedAffaire.societeRaisonSociale;
+          }
           if (this.selectedAffaire?.clientCommande) {
             this.clientService.find(this.selectedAffaire.clientCommande).subscribe({
               next: clientRes => {
@@ -390,7 +402,7 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
     }
 
     if (workOrder.societeExecutrice !== null && workOrder.societeExecutrice !== undefined) {
-      this.societeService.find(Number(workOrder.societeExecutrice)).subscribe({
+      this.societeService.findCached(Number(workOrder.societeExecutrice)).subscribe({
         next: res => {
           this.societeExecutriceLabel = res.body?.raisonSociale ?? '';
           this.cdr.detectChanges();
@@ -447,44 +459,196 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
       });
     }
 
-    if (workOrder.responsableId !== null && workOrder.responsableId !== undefined) {
-      this.bonCommandeService.findResponsableById(Number(workOrder.responsableId)).subscribe({
-        next: res => {
-          this.selectedResponsable = res.body ?? null;
-          this.cdr.detectChanges();
-        },
-      });
-    }
-
-    if (workOrder.valideur !== null && workOrder.valideur !== undefined) {
-      this.bonCommandeService.findResponsableById(Number(workOrder.valideur)).subscribe({
-        next: res => {
-          this.selectedValideur = res.body ?? null;
-          this.cdr.detectChanges();
-        },
-      });
-    }
-
-    if (workOrder.coordinateur !== null && workOrder.coordinateur !== undefined) {
-      this.bonCommandeService.findResponsableById(Number(workOrder.coordinateur)).subscribe({
-        next: res => {
-          this.selectedCoordinateur = res.body ?? null;
-          this.cdr.detectChanges();
-        },
-      });
+    if (bundle) {
+      this.applyBundle(workOrder, bundle);
+    } else {
+      this.loadParametresWO();
+      this.loadHeaderContacts(workOrder);
+      if (workOrder.id !== null && workOrder.id !== undefined) {
+        this.loadPhaseOts(workOrder.id);
+        this.loadTechniciens(workOrder.id);
+        this.loadVehicules(workOrder.id);
+        this.loadRessources(workOrder.id);
+        this.loadWoArticles(workOrder.id);
+        this.loadMissions(workOrder.id);
+        this.loadParametrages(workOrder.id);
+      }
     }
 
     if (workOrder.id !== null && workOrder.id !== undefined) {
-      this.loadPhaseOts(workOrder.id);
-      this.loadTechniciens(workOrder.id);
-      this.loadVehicules(workOrder.id);
-      this.loadRessources(workOrder.id);
-      this.loadWoArticles(workOrder.id);
-      this.loadMissions(workOrder.id);
-      this.loadParametrages(workOrder.id);
       this.loadPieceJointes(workOrder.id);
       this.loadRmRequests();
     }
+  }
+
+  private applyBundle(workOrder: IWorkOrder, bundle: IWorkOrderBundle): void {
+    this.parametresWO = bundle.parametresWO ?? [];
+    this.applyParametragesRows(bundle.parametrages ?? []);
+    this.applyMissionsRows(bundle.missions ?? []);
+
+    const phaseLinks = bundle.phaseOts ?? [];
+    this.replanifiedPhaseIds = new Set(
+      phaseLinks.filter(l => l.replanifiee && l.phaseOtId !== null && l.phaseOtId !== undefined).map(l => l.phaseOtId as number)
+    );
+    const phaseIds = phaseLinks.map(l => l.phaseOtId).filter((id): id is number => id !== null && id !== undefined);
+    if (phaseIds.length > 0) {
+      this.phaseOtService.findByIds(phaseIds).subscribe({
+        next: phasesRes => {
+          const byId = new Map((phasesRes.body ?? []).map(p => [p.id, p]));
+          this.selectedPhaseOts = phaseIds.map(id => byId.get(id)).filter((p): p is IPhaseOt => !!p);
+          this.cdr.detectChanges();
+        },
+        error: () => (this.selectedPhaseOts = []),
+      });
+    } else {
+      this.selectedPhaseOts = [];
+    }
+
+    const techIds = (bundle.techniciens ?? []).map(l => l.contactSocieteId).filter((id): id is number => id !== null && id !== undefined);
+    const contactIds = Array.from(
+      new Set(
+        [
+          workOrder.responsableId !== null && workOrder.responsableId !== undefined ? Number(workOrder.responsableId) : null,
+          workOrder.valideur !== null && workOrder.valideur !== undefined ? Number(workOrder.valideur) : null,
+          workOrder.coordinateur !== null && workOrder.coordinateur !== undefined ? Number(workOrder.coordinateur) : null,
+          ...techIds,
+        ].filter((id): id is number => id !== null && !Number.isNaN(id))
+      )
+    );
+    if (contactIds.length > 0) {
+      this.bonCommandeService.findContactsByIds(contactIds).subscribe({
+        next: res => {
+          const byId = new Map((res.body ?? []).map(c => [c.id, c]));
+          this.selectedResponsable =
+            workOrder.responsableId !== null && workOrder.responsableId !== undefined
+              ? byId.get(Number(workOrder.responsableId)) ?? null
+              : null;
+          this.selectedValideur =
+            workOrder.valideur !== null && workOrder.valideur !== undefined ? byId.get(Number(workOrder.valideur)) ?? null : null;
+          this.selectedCoordinateur =
+            workOrder.coordinateur !== null && workOrder.coordinateur !== undefined
+              ? byId.get(Number(workOrder.coordinateur)) ?? null
+              : null;
+          this.selectedTechniciens = techIds.map(id => byId.get(id)).filter((c): c is IContactSociete => !!c);
+          this.cdr.detectChanges();
+        },
+      });
+    } else {
+      this.selectedTechniciens = [];
+    }
+
+    const vehiculeIds = (bundle.vehicules ?? []).map(l => l.vehiculeId).filter((id): id is number => id !== null && id !== undefined);
+    if (vehiculeIds.length > 0) {
+      this.vehiculeService.findByIds(vehiculeIds).subscribe({
+        next: res => {
+          const byId = new Map((res.body ?? []).map(v => [v.id, v]));
+          this.selectedVehicules = vehiculeIds.map(id => byId.get(id)).filter((v): v is IVehicule => !!v);
+          this.cdr.detectChanges();
+        },
+      });
+    } else {
+      this.selectedVehicules = [];
+    }
+
+    const ressourceIds = (bundle.ressources ?? []).map(l => l.ressourceId).filter((id): id is number => id !== null && id !== undefined);
+    if (ressourceIds.length > 0) {
+      this.ressourceService.findByIds(ressourceIds).subscribe({
+        next: res => {
+          const byId = new Map((res.body ?? []).map(r => [r.id, r]));
+          this.selectedRessources = ressourceIds.map(id => byId.get(id)).filter((r): r is IRessource => !!r);
+          this.cdr.detectChanges();
+        },
+      });
+    } else {
+      this.selectedRessources = [];
+    }
+
+    this.resolveWoArticleDetails(bundle.woArticles ?? []);
+  }
+
+  private loadHeaderContacts(workOrder: IWorkOrder): void {
+    const contactIds = Array.from(
+      new Set(
+        [workOrder.responsableId, workOrder.valideur, workOrder.coordinateur]
+          .filter((id): id is number => id !== null && id !== undefined)
+          .map(id => Number(id))
+      )
+    );
+    if (contactIds.length === 0) {
+      return;
+    }
+    this.bonCommandeService.findContactsByIds(contactIds).subscribe({
+      next: res => {
+        const byId = new Map((res.body ?? []).map(c => [c.id, c]));
+        if (workOrder.responsableId !== null && workOrder.responsableId !== undefined) {
+          this.selectedResponsable = byId.get(Number(workOrder.responsableId)) ?? null;
+        }
+        if (workOrder.valideur !== null && workOrder.valideur !== undefined) {
+          this.selectedValideur = byId.get(Number(workOrder.valideur)) ?? null;
+        }
+        if (workOrder.coordinateur !== null && workOrder.coordinateur !== undefined) {
+          this.selectedCoordinateur = byId.get(Number(workOrder.coordinateur)) ?? null;
+        }
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  private resolveWoArticleDetails(rawLinks: IWoArticles[]): void {
+    const links = rawLinks.filter((l): l is IWoArticles & { articleId: number } => l.articleId !== null && l.articleId !== undefined);
+    if (links.length === 0) {
+      this.chosenArticles = [];
+      return;
+    }
+    const articleIds = links.map(l => l.articleId);
+    this.articleService.findByIds(articleIds).subscribe({
+      next: res => {
+        const byId = new Map((res.body ?? []).map(a => [a.id, a]));
+        this.chosenArticles = links
+          .map(link => {
+            const source = byId.get(link.articleId);
+            if (!source) {
+              return null;
+            }
+            const article = { ...source };
+            if (link.prixArticle !== null && link.prixArticle !== undefined) {
+              article.prixAchat = link.prixArticle;
+            }
+            if (link.prixArticleHT !== null && link.prixArticleHT !== undefined) {
+              article.prixUnitHT = link.prixArticleHT;
+            }
+            return { article, qte: link.qteCommande ?? 1, qteEffectuee: link.qteEffectuee ?? 0 };
+          })
+          .filter((item): item is WorkOrderArticleView => item !== null);
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  private applyMissionsRows(missions: IMission[]): void {
+    const map: { [contactId: number]: IMission } = {};
+    missions.forEach(m => {
+      if (m.contactSocieteId !== null && m.contactSocieteId !== undefined) {
+        map[m.contactSocieteId] = m;
+      }
+    });
+    this.missionsByContact = map;
+    this.cdr.detectChanges();
+  }
+
+  private applyParametragesRows(rows: IParametrageDeplacement[]): void {
+    const checks: { [key: string]: boolean } = {};
+    rows.forEach(row => {
+      if (!row.date || !row.params || typeof row.params !== 'object') {
+        return;
+      }
+      const dateKey = dayjs(row.date).format('YYYY-MM-DD');
+      Object.entries(row.params).forEach(([nom, value]) => {
+        checks[`${dateKey}_${nom}`] = value === true;
+      });
+    });
+    this.parametreChecks = checks;
+    this.cdr.detectChanges();
   }
 
   private loadPhaseOts(workOrderId: number): void {
@@ -525,9 +689,10 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
           this.selectedTechniciens = [];
           return;
         }
-        forkJoin(contactIds.map(id => this.bonCommandeService.findResponsableById(id))).subscribe({
-          next: responses => {
-            this.selectedTechniciens = responses.map(r => r.body).filter((c): c is IContactSociete => c !== null);
+        this.bonCommandeService.findContactsByIds(contactIds).subscribe({
+          next: contactsRes => {
+            const byId = new Map((contactsRes.body ?? []).map(c => [c.id, c]));
+            this.selectedTechniciens = contactIds.map(id => byId.get(id)).filter((c): c is IContactSociete => !!c);
             this.cdr.detectChanges();
           },
         });
@@ -544,9 +709,10 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
           this.selectedVehicules = [];
           return;
         }
-        forkJoin(vehiculeIds.map(id => this.vehiculeService.find(id))).subscribe({
-          next: responses => {
-            this.selectedVehicules = responses.map(r => r.body).filter((v): v is IVehicule => v !== null);
+        this.vehiculeService.findByIds(vehiculeIds).subscribe({
+          next: vehiculesRes => {
+            const byId = new Map((vehiculesRes.body ?? []).map(v => [v.id, v]));
+            this.selectedVehicules = vehiculeIds.map(id => byId.get(id)).filter((v): v is IVehicule => !!v);
             this.cdr.detectChanges();
           },
         });
@@ -563,9 +729,10 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
           this.selectedRessources = [];
           return;
         }
-        forkJoin(ressourceIds.map(id => this.ressourceService.find(id))).subscribe({
-          next: responses => {
-            this.selectedRessources = responses.map(r => r.body).filter((r): r is IRessource => r !== null);
+        this.ressourceService.findByIds(ressourceIds).subscribe({
+          next: ressourcesRes => {
+            const byId = new Map((ressourcesRes.body ?? []).map(r => [r.id, r]));
+            this.selectedRessources = ressourceIds.map(id => byId.get(id)).filter((r): r is IRessource => !!r);
             this.cdr.detectChanges();
           },
         });
@@ -577,34 +744,7 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
   private loadWoArticles(woId: number): void {
     this.woArticlesService.findByWo(woId).subscribe({
       next: res => {
-        const links = (res.body ?? []).filter(
-          (l): l is IWoArticles & { articleId: number } => l.articleId !== null && l.articleId !== undefined
-        );
-        if (links.length === 0) {
-          this.chosenArticles = [];
-          return;
-        }
-        forkJoin(links.map(l => this.articleService.find(l.articleId))).subscribe({
-          next: responses => {
-            this.chosenArticles = responses
-              .map((r, index) => {
-                const article = r.body;
-                if (!article) {
-                  return null;
-                }
-                const link = links[index];
-                if (link.prixArticle !== null && link.prixArticle !== undefined) {
-                  article.prixAchat = link.prixArticle;
-                }
-                if (link.prixArticleHT !== null && link.prixArticleHT !== undefined) {
-                  article.prixUnitHT = link.prixArticleHT;
-                }
-                return { article, qte: link.qteCommande ?? 1, qteEffectuee: link.qteEffectuee ?? 0 };
-              })
-              .filter((item): item is WorkOrderArticleView => item !== null);
-            this.cdr.detectChanges();
-          },
-        });
+        this.resolveWoArticleDetails(res.body ?? []);
       },
       error: () => (this.chosenArticles = []),
     });
@@ -612,22 +752,13 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
 
   private loadMissions(workOrderId: number): void {
     this.missionService.findByWorkOrder(workOrderId).subscribe({
-      next: res => {
-        const map: { [contactId: number]: IMission } = {};
-        (res.body ?? []).forEach(m => {
-          if (m.contactSocieteId !== null && m.contactSocieteId !== undefined) {
-            map[m.contactSocieteId] = m;
-          }
-        });
-        this.missionsByContact = map;
-        this.cdr.detectChanges();
-      },
+      next: res => this.applyMissionsRows(res.body ?? []),
       error: () => (this.missionsByContact = {}),
     });
   }
 
   private loadParametresWO(): void {
-    this.parametreWOService.query({ size: 200, sort: ['id,asc'] }).subscribe({
+    this.parametreWOService.queryAllCached().subscribe({
       next: res => {
         this.parametresWO = res.body ?? [];
         this.cdr.detectChanges();
@@ -638,20 +769,7 @@ export class WorkOrderDetailComponent implements OnInit, OnDestroy {
 
   private loadParametrages(workOrderId: number): void {
     this.parametrageDeplacementService.findByWorkOrder(workOrderId).subscribe({
-      next: res => {
-        const checks: { [key: string]: boolean } = {};
-        (res.body ?? []).forEach(row => {
-          if (!row.date || !row.params || typeof row.params !== 'object') {
-            return;
-          }
-          const dateKey = dayjs(row.date).format('YYYY-MM-DD');
-          Object.entries(row.params).forEach(([nom, value]) => {
-            checks[`${dateKey}_${nom}`] = value === true;
-          });
-        });
-        this.parametreChecks = checks;
-        this.cdr.detectChanges();
-      },
+      next: res => this.applyParametragesRows(res.body ?? []),
       error: () => (this.parametreChecks = {}),
     });
   }
