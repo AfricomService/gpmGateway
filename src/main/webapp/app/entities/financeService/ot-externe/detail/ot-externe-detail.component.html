@@ -234,15 +234,27 @@
                         <p *ngIf="phase.description" class="text-muted mb-0" style="font-size: 12px">{{ phase.description }}</p>
                       </div>
 
-                      <button
-                        *ngIf="phaseLocksByPhaseId[phase.id] && canReplanifier"
-                        type="button"
-                        class="btn btn-sm btn-outline-warning"
-                        [disabled]="replanifyingPhaseId === phase.id"
-                        (click)="replanifierPhase(phase)"
-                      >
-                        <fa-icon icon="sync"></fa-icon>&nbsp;{{ replanifyingPhaseId === phase.id ? 'Replanification...' : 'Re planifier' }}
-                      </button>
+                      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+                        <button
+                          *ngIf="getPhaseHistoryCount(phase.id) > 0"
+                          type="button"
+                          class="btn btn-sm btn-outline-secondary"
+                          (click)="openPhaseHistoryModal(phase)"
+                        >
+                          <fa-icon icon="history"></fa-icon>&nbsp;Voir historique ({{ getPhaseHistoryCount(phase.id) }})
+                        </button>
+                        <button
+                          *ngIf="phaseLocksByPhaseId[phase.id] && canReplanifier"
+                          type="button"
+                          class="btn btn-sm btn-outline-warning"
+                          [disabled]="replanifyingPhaseId === phase.id"
+                          (click)="replanifierPhase(phase)"
+                        >
+                          <fa-icon icon="sync"></fa-icon>&nbsp;{{
+                            replanifyingPhaseId === phase.id ? 'Replanification...' : 'Re planifier'
+                          }}
+                        </button>
+                      </div>
                     </div>
 
                     <!-- Articles associés à cette phase (lecture uniquement) -->
@@ -448,6 +460,55 @@
   </div>
 </ng-template>
 
+<!-- MODAL HISTORIQUE DES AFFECTATIONS DE PHASE -->
+<ng-template #phaseHistoryModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">
+      <fa-icon icon="history" class="me-2"></fa-icon>Historique des affectations — {{ selectedHistoryPhase?.nom || 'Phase' }}
+    </h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body">
+    <div *ngIf="selectedPhaseHistory.length === 0" class="text-muted text-center py-3">
+      Aucune affectation enregistrée pour cette phase.
+    </div>
+    <div *ngIf="selectedPhaseHistory.length > 0" class="table-responsive">
+      <table class="table table-sm table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>WorkOrder</th>
+            <th>Statut WO</th>
+            <th>Date d'affectation</th>
+            <th>État / Replanification</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of selectedPhaseHistory">
+            <td>
+              <a [routerLink]="['/work-order', item.workOrderId, 'view']" (click)="modal.close()" class="fw-semibold text-decoration-none">
+                {{ item.workOrderIdentifiantUnique || 'WO #' + item.workOrderId }}
+              </a>
+            </td>
+            <td>
+              <span class="badge bg-light text-dark border">{{ item.workOrderStatut || '—' }}</span>
+            </td>
+            <td>{{ item.dateAffectation ? (item.dateAffectation | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+            <td>
+              <span *ngIf="item.replanifiee" class="badge bg-secondary">
+                Replanifiée{{ item.dateReplanification ? ' le ' + (item.dateReplanification | date: 'dd/MM/yyyy HH:mm') : '' }}
+              </span>
+              <span *ngIf="!item.replanifiee" class="badge bg-warning text-dark">En cours</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="modal.close()">Fermer</button>
+  </div>
+</ng-template>
+
 <ng-template #clientCommandeDetailsModal let-modal>
   <div class="modal-header">
     <h5 class="modal-title">Détails Client Demandeur</h5>
@@ -460,6 +521,55 @@
       <div class="col-md-6"><strong>Email :</strong> {{ selectedClientCommandeInfo.email || '—' }}</div>
       <div class="col-md-6"><strong>Téléphone :</strong> {{ selectedClientCommandeInfo.telephone || '—' }}</div>
       <div class="col-12"><strong>Adresse :</strong> {{ selectedClientCommandeInfo.adresse || '—' }}</div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-light" (click)="modal.close()">Fermer</button>
+  </div>
+</ng-template>
+
+<!-- MODAL HISTORIQUE DES AFFECTATIONS DE PHASE -->
+<ng-template #phaseHistoryModal let-modal>
+  <div class="modal-header">
+    <h5 class="modal-title">
+      <fa-icon icon="history" class="me-2"></fa-icon>Historique des affectations — {{ selectedHistoryPhase?.nom || 'Phase' }}
+    </h5>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body">
+    <div *ngIf="selectedPhaseHistory.length === 0" class="text-muted text-center py-3">
+      Aucune affectation enregistrée pour cette phase.
+    </div>
+    <div *ngIf="selectedPhaseHistory.length > 0" class="table-responsive">
+      <table class="table table-sm table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>WorkOrder</th>
+            <th>Statut WO</th>
+            <th>Date d'affectation</th>
+            <th>État / Replanification</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of selectedPhaseHistory">
+            <td>
+              <a [routerLink]="['/work-order', item.workOrderId, 'view']" (click)="modal.close()" class="fw-semibold text-decoration-none">
+                {{ item.workOrderIdentifiantUnique || 'WO #' + item.workOrderId }}
+              </a>
+            </td>
+            <td>
+              <span class="badge bg-light text-dark border">{{ item.workOrderStatut || '—' }}</span>
+            </td>
+            <td>{{ item.dateAffectation ? (item.dateAffectation | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+            <td>
+              <span *ngIf="item.replanifiee" class="badge bg-secondary">
+                Replanifiée{{ item.dateReplanification ? ' le ' + (item.dateReplanification | date: 'dd/MM/yyyy HH:mm') : '' }}
+              </span>
+              <span *ngIf="!item.replanifiee" class="badge bg-warning text-dark">En cours</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </div>
   <div class="modal-footer">

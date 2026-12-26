@@ -1,7 +1,9 @@
+import { HttpResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { saveAs } from 'file-saver';
 
@@ -32,7 +34,7 @@ import { StatusStepperService } from 'app/shared/status-stepper/status-stepper.s
 
 import { AccountService } from 'app/core/auth/account.service';
 import { Authority } from 'app/config/authority.constants';
-import { IOtExternePhaseLock } from 'app/entities/operationsService/work-order/work-order-phase-ot.model';
+import { IOtExternePhaseHistory, IOtExternePhaseLock } from 'app/entities/operationsService/work-order/work-order-phase-ot.model';
 import { WorkOrderPhaseOtService } from 'app/entities/operationsService/work-order/service/work-order-phase-ot.service';
 
 type AccordionPanel = 'global' | 'mode' | 'modele' | 'client' | 'piecesJointes';
@@ -45,6 +47,7 @@ type AccordionPanel = 'global' | 'mode' | 'modele' | 'client' | 'piecesJointes';
 export class OtExterneDetailComponent implements OnInit, OnDestroy {
   @ViewChild('clientDetailsModal') clientDetailsModal!: TemplateRef<any>;
   @ViewChild('clientCommandeDetailsModal') clientCommandeDetailsModal!: TemplateRef<any>;
+  @ViewChild('phaseHistoryModal') phaseHistoryModal!: TemplateRef<any>;
 
   otExterne: IOtExterne | null = null;
   statutOtExterneValues = Object.keys(StatutOtExterne);
@@ -116,6 +119,9 @@ export class OtExterneDetailComponent implements OnInit, OnDestroy {
   // Verrous WorkOrder sur les phases (Re planifier)
   // ================================
   phaseLocksByPhaseId: { [phaseOtId: number]: IOtExternePhaseLock } = {};
+  phaseHistoryByPhaseId: { [phaseOtId: number]: IOtExternePhaseHistory[] } = {};
+  selectedHistoryPhase: IPhaseOt | null = null;
+  selectedPhaseHistory: IOtExternePhaseHistory[] = [];
   loadingPhaseLocks = false;
   replanifyingPhaseId: number | null = null;
   replanifierError = '';
@@ -247,20 +253,50 @@ export class OtExterneDetailComponent implements OnInit, OnDestroy {
   loadPhaseLocks(otExterneId: number): void {
     this.loadingPhaseLocks = true;
     this.replanifierError = '';
-    this.workOrderPhaseOtService.findLocksByOtExterne(otExterneId).subscribe({
-      next: res => {
+    forkJoin({
+      locksRes: this.workOrderPhaseOtService
+        .findLocksByOtExterne(otExterneId)
+        .pipe(catchError(() => of(new HttpResponse<IOtExternePhaseLock[]>({ body: [] })))),
+      historyRes: this.workOrderPhaseOtService
+        .findHistoryByOtExterne(otExterneId)
+        .pipe(catchError(() => of(new HttpResponse<IOtExternePhaseHistory[]>({ body: [] })))),
+    }).subscribe({
+      next: ({ locksRes, historyRes }) => {
         const map: { [phaseOtId: number]: IOtExternePhaseLock } = {};
-        for (const lock of res.body ?? []) {
+        for (const lock of locksRes.body ?? []) {
           map[lock.phaseOtId] = lock;
         }
         this.phaseLocksByPhaseId = map;
+
+        const historyMap: { [phaseOtId: number]: IOtExternePhaseHistory[] } = {};
+        for (const entry of historyRes.body ?? []) {
+          if (!historyMap[entry.phaseOtId]) {
+            historyMap[entry.phaseOtId] = [];
+          }
+          historyMap[entry.phaseOtId].push(entry);
+        }
+        this.phaseHistoryByPhaseId = historyMap;
         this.loadingPhaseLocks = false;
       },
       error: () => {
         this.phaseLocksByPhaseId = {};
+        this.phaseHistoryByPhaseId = {};
         this.loadingPhaseLocks = false;
       },
     });
+  }
+
+  getPhaseHistoryCount(phaseId?: number | null): number {
+    if (phaseId === null || phaseId === undefined) {
+      return 0;
+    }
+    return this.phaseHistoryByPhaseId[phaseId]?.length ?? 0;
+  }
+
+  openPhaseHistoryModal(phase: IPhaseOt): void {
+    this.selectedHistoryPhase = phase;
+    this.selectedPhaseHistory = this.phaseHistoryByPhaseId[phase.id] ?? [];
+    this.modalService.open(this.phaseHistoryModal, { size: 'lg', centered: true });
   }
 
   replanifierPhase(phase: IPhaseOt): void {
